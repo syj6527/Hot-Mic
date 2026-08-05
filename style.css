@@ -905,3 +905,51 @@
     border-left: 3px solid var(--hm-accent, #888);
     padding-left: 10px;
 }
+/* 🎥 NG — 클래퍼보드(슬레이트) 현장감: 상단 빗금 스트립 + REC 표시 */
+.obs-skin-backstage.obs-sub-ngcut .type-director .obs-block-content {
+    position: relative;
+    border-radius: 6px;
+    padding: 26px 12px 12px 12px;
+    background: var(--hm-soft, rgba(128,128,128,0.06)) !important;
+    border: 1px solid rgba(128,128,128,0.25);
+    overflow: hidden;
+}
+.obs-skin-backstage.obs-sub-ngcut .type-director .obs-block-content::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 12px;
+    background: repeating-linear-gradient(
+        -45deg,
+        rgba(20,20,20,0.85) 0 12px,
+        rgba(250,210,50,0.9) 12px 24px
+    );
+}
+.obs-skin-backstage.obs-sub-ngcut .type-director .obs-block-content::after {
+    content: '● REC';
+    position: absolute; top: 16px; right: 10px;
+    font-size: 9px; font-weight: 700; letter-spacing: 0.12em;
+    color: #e33; opacity: 0.85;
+    animation: hm-rec-blink 1.6s steps(1) infinite;
+}
+@keyframes hm-rec-blink { 0%,60% { opacity: 0.85; } 61%,100% { opacity: 0.25; } }
+/* 🎥 다시보기 — 상영회·뒷풀이 느낌: 필름 스트립 상단 + 따뜻한 톤 */
+.obs-skin-backstage.obs-sub-rewatch .type-director .obs-block-content {
+    position: relative;
+    border-radius: 6px;
+    padding: 22px 12px 12px 12px;
+    background: linear-gradient(rgba(255,180,90,0.07), rgba(255,180,90,0.02)),
+                var(--hm-soft, rgba(128,128,128,0.05)) !important;
+    border: 1px solid rgba(160,120,60,0.3);
+    overflow: hidden;
+}
+.obs-skin-backstage.obs-sub-rewatch .type-director .obs-block-content::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0; height: 10px;
+    background:
+        repeating-linear-gradient(
+            90deg,
+            transparent 0 4px,
+            rgba(240,240,240,0.55) 4px 10px,
+            transparent 10px 14px
+        ),
+        rgba(25,25,25,0.85);
+}
