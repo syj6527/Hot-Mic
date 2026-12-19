@@ -1,7 +1,7 @@
 {
     "display_name": "🎤 Hot Mic",
     "name": "hot-mic",
-    "version": "3.0.1",
+    "version": "3.0.2",
     "description": "채팅방별 독립 관찰 기록과 타임코드. 21개 방송 모드 · 176개 스타일 · 7개 테마. 실제 마이크 사용 없음.",
     "author": "Yun",
     "js": "index.js",

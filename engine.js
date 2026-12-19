@@ -1,5 +1,5 @@
 import { byMode, directions } from './catalog.js';
-import { trimText } from './context.js?v=3.0.1';
+import { trimText } from './context.js?v=3.0.2';
 
 const layouts = {
     all: ['inner', 'director', 'fact', 'interview'],

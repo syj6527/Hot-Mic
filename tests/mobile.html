@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hot Mic 모바일 배치 점검</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+/* Keep this combination. On ST mobile the transformed root has no in-flow body. */
+html { transform: translateZ(0) }
+body { position:fixed; overflow:hidden; width:100%; height:100vh; height:100dvh; margin:0; font:15px system-ui,sans-serif }
+#send_form {position:absolute;bottom:0;left:0;right:0;height:54px;background:#eee;padding:8px;box-sizing:border-box}
+#rm_extensions_block {position:absolute;inset:0;z-index:3005;overflow:auto;background:white;padding:12px}
+#rm_extensions_block:not(.openDrawer) {display:none}
+#extensionsMenu {position:absolute;bottom:60px;left:12px;z-index:29999}
+#result {display:block;white-space:pre-wrap;padding:10px}
+</style>
+<body>
+<output id="result">실행 중…</output>
+<div id="extensionsMenu"></div>
+<div id="rm_extensions_block"><div id="extensions_settings2"></div></div>
+<div id="send_form">입력창 위치</div>
+<script type="module">
+import { mount } from '../ui.js';
+import { createSession, settings } from '../controller.js';
+import { blank } from '../context.js';
+
+const result=document.querySelector('#result');
+const verify=(condition,label)=>{if(!condition)throw new Error(label)};
+const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+const opts=settings({});
+let ui,calls=0;
+const ctx={
+    chatId:'mobile',characterId:0,characters:[{name:'A',avatar:'a.png'}],
+    chat:[{name:'A',mes:'테스트'}],
+    generateRaw:async()=>{calls++;return JSON.stringify({director:'모의 해설 본문'})}
+};
+const session=createSession({
+    context:()=>ctx,user:()=>'test',busy:()=>false,opts,
+    store:{read:async()=>blank(),write:()=>{}},changed:r=>ui?.update(r),
+});
+async function run(){
+    ui=mount(session,opts,()=>ctx,()=>{});
+    ui.install();
+    await session.enter();
+    const host=document.querySelector('#hotmic-recorder');
+    const find=s=>host.shadowRoot.querySelector(s);
+    const rect=s=>find(s).getBoundingClientRect();
+    const testPosition=selector=>{
+        const r=rect(selector);
+        const form=document.querySelector('#send_form').getBoundingClientRect();
+        verify(r.width>0&&r.height>0&&r.top>=0&&r.bottom<=form.top,selector+' 위치');
+        verify(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)===host,selector+' 터치');
+    };
+    await frame();
+    testPosition('.ticker');
+    const item=document.querySelector('#hotmic-wand-item');
+    const box=item.getBoundingClientRect();
+    const target=document.elementFromPoint(box.left+box.width/2,box.top+box.height/2);
+    verify(item.contains(target),'지팡이 메뉴');
+    target.click();
+    document.querySelector('#extensionsMenu').hidden=true;
+    await frame();
+    testPosition('main');
+    verify(rect('main').height>150,'패널 높이');
+    find('[data-act="fold"]').click();
+    await frame();
+    testPosition('.ticker');
+    find('[data-act="expand"]').click();
+    await frame();
+    testPosition('main');
+    const drawer=document.querySelector('#rm_extensions_block');
+    drawer.classList.add('openDrawer');
+    const reader=drawer.querySelector('.hm-reader');
+    drawer.querySelector('details').open=reader.open=true;
+    await frame();
+    verify(calls===0,'열기 시 모델 호출');
+    reader.querySelector('button').click();
+    await session.run();
+    verify(calls===1&&reader.querySelector('.hm-reading').textContent.includes('모의 해설 본문'),'설정 안에서 해설 보기');
+    drawer.classList.remove('openDrawer');
+    await frame();
+    testPosition('main');
+    verify(find('#body').textContent.includes('모의 해설 본문'),'해설 공유');
+    document.title=result.textContent='PASS · Hot Mic '+innerWidth+' × '+innerHeight;
+}
+run().catch(e=>{document.title=result.textContent='FAIL · '+e.message;console.error(e);});
+</script>
+</body>
+</html>

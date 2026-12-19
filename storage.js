@@ -1,4 +1,4 @@
-import { blank } from './context.js?v=3.0.1';
+import { blank } from './context.js?v=3.0.2';
 
 function open() {
     return new Promise((resolve,reject)=>{

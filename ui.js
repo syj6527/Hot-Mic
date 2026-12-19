@@ -1,8 +1,8 @@
 import { allStyles, modes, byMode } from './catalog.js';
-import { profiles } from './engine.js?v=3.0.1';
-import { panelStyle } from './panel-style.js';
-import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.1';
-import { trimText } from './context.js?v=3.0.1';
+import { profiles } from './engine.js?v=3.0.2';
+import { panelStyle } from './panel-style.js?v=3.0.2';
+import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.2';
+import { trimText } from './context.js?v=3.0.2';
 
 export function mount(session, opts, context, save) {
     const host=document.createElement('div');
@@ -14,8 +14,8 @@ export function mount(session, opts, context, save) {
     const sheet=document.createElement('style');
     sheet.textContent=panelStyle;
     root.prepend(sheet);
-    const anchors={position:'fixed',top:'0',bottom:'0',left:'0',right:'0',margin:'0',padding:'0',border:'0',
-        width:'auto',height:'auto','max-width':'none','max-height':'none',
+    const anchors={position:'fixed',top:'0',bottom:'auto',left:'0',right:'auto',margin:'0',padding:'0',border:'0',
+        width:'100vw',height:'100vh','max-width':'none','max-height':'none',
         'pointer-events':'none',visibility:'visible',opacity:'1',transform:'none'};
     for(const [k,v] of Object.entries(anchors))host.style.setProperty(k,v,'important');
     document.body.appendChild(host);
@@ -32,18 +32,25 @@ export function mount(session, opts, context, save) {
     };
     function fit() {
         const v=window.visualViewport;
-        const bottom=(v?.offsetTop||0)+(v?.height||window.innerHeight);
+        // ST mobile fixes <body> inside a transformed, zero-height <html>.
+        // An inset-only fixed container then has zero height. Size the host
+        // directly against the visible viewport, including keyboard changes.
+        const top=v?.offsetTop||0, left=v?.offsetLeft||0;
+        const visible=v?.height||window.innerHeight, width=v?.width||window.innerWidth;
+        const bottom=top+visible;
+        if(!(visible>0 && width>0))return;
+        for(const [k,n] of Object.entries({left,top,width,height:visible}))
+            host.style.setProperty(k,n+'px','important');
         const form=document.getElementById('send_form')?.getBoundingClientRect();
-        const visible=v?.height || window.innerHeight;
         const hasForm=form?.height>0 && form.top>bottom-visible*.5 && form.top<=bottom;
         const base=Math.max(4,Math.min(hasForm ? bottom-form.top+5 : 60,visible-260));
-        host.style.setProperty('--gap',Math.ceil(base+Math.max(0,window.innerHeight-bottom))+'px');
-        host.style.setProperty('--available',(window.innerHeight-(v?.offsetTop||0))+'px');
+        host.style.setProperty('--gap',Math.ceil(base)+'px');
+        host.style.setProperty('--available',visible+'px');
         const pos=opts.iconPos;
         if(pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
             $('micro').classList.add('pinned');
-            $('micro').style.left=Math.max(3,Math.min(window.innerWidth-54,pos.x))+'px';
-            $('micro').style.top=Math.max(3,Math.min(bottom-54,pos.y))+'px';
+            $('micro').style.left=Math.max(left+3,Math.min(left+width-54,pos.x))+'px';
+            $('micro').style.top=Math.max(top+3,Math.min(bottom-54,pos.y))+'px';
         } else $('micro').classList.remove('pinned');
     }
     function applyTheme() {
@@ -104,7 +111,7 @@ export function mount(session, opts, context, save) {
         const mode=byMode(opts.mode), sub=mode.styles.find(s=>s.id===opts.sub);
         $('mode').textContent=opts.sub==='*'?'전체 랜덤':mode.name;
         $('sub').textContent=sub?.name || mode.styles.find(s=>s.group===opts.sub)?.groupName || '랜덤';
-        for(const el of all('[data-act=refresh]'))el.innerHTML=ic(generating?'stop':'refresh',generating);
+        for(const el of all('.tool[data-act=refresh]'))el.innerHTML=ic(generating?'stop':'refresh',generating);
         const marked=current && state.saved.some(t=>t.ts===current.ts);
         const star=root.querySelector('[data-act=star]');
         star.innerHTML=ic('star',marked);
@@ -217,7 +224,7 @@ export function mount(session, opts, context, save) {
         const range=(key,title,min,max)=>'<label class="setting"><span>'+title+' <output>'+esc(opts[key])+'</output></span><input type="range" min="'+min+'" max="'+max+'" value="'+esc(opts[key])+'" data-key="'+key+'"></label>';
         const pp=profiles(context()).map(p=>[p.id,p.name]);
         if(opts.profile && !pp.some(p=>p[0]===opts.profile))pp.push([opts.profile,opts.profile+' (기존 선택)']);
-        return '<div class="kicker">HOT MIC　/　3.0.1</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
+        return '<div class="kicker">HOT MIC　/　3.0.2</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
             '<button data-act="theme" data-arg="'+themeNames[i]+'" style="background:'+bg+';color:'+ink+'" class="'+(opts.theme===themeNames[i]?'sel':'')+'"><span style="color:'+accent+'">●　'+title+'</span><small style="color:'+sub+'">HOT MIC　/　0'+(i+1)+'</small></button>').join('')+'</div>'+
             range('opacity','불투명도',30,100)+toggle('auto','새 답변 자동 해설')+
             select('profile','연결 프로필',[['','현재 연결'],...pp])+
@@ -415,6 +422,20 @@ export function mount(session, opts, context, save) {
             !session.data.ready?'채팅방을 열면 해설을 만들 수 있어요.':
             opts.auto?'새 답변마다 선택한 모델을 호출해요. 추가 비용이 들 수 있어요.':
             '수동 모드 · 해설에서 ↻을 누를 때만 모델을 호출해요.');
+        const reader=pane.querySelector('.hm-reader');
+        if(!reader)return;
+        const out=reader.querySelector('.hm-reading');
+        if(!reader.open){out.textContent='';return;}
+        const {current,generating,error,ready,loading,state}=session.data;
+        const action=reader.querySelector('button');
+        action.disabled=!ready||!opts.enabled||!!state.paused;
+        action.textContent=generating?'생성 중단':current?'다시 생성':'해설 생성';
+        const info=!opts.enabled?'위에서 핫마이크 사용을 켜 주세요.':
+            !ready?(loading?'기록을 읽고 있어요…':'채팅방을 먼저 열어 주세요.'):
+            state.paused?'일시정지 중이에요.':generating?'해설 생성 중…':error;
+        const text=[info,opts.enabled && current?plain(current):''].filter(Boolean).join('\n\n')
+            ||'해설 생성 버튼을 누르면 선택한 모델을 한 번 호출해요.';
+        if(out.textContent!==text) {out.textContent=text;out.scrollTop=0;}
     }
     let observedDrawer, drawerObserver;
     function install() {
@@ -441,7 +462,7 @@ export function mount(session, opts, context, save) {
             el.className='extension_settings';el.id='hotmic-settings';
             el.innerHTML=`<details class="inline-drawer">
               <summary class="inline-drawer-header">
-                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.1</span></span>
+                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.2</span></span>
                 <span class="inline-drawer-icon fa-solid fa-circle-chevron-down down" aria-hidden="true"></span>
               </summary>
               <div class="hm-quick">
@@ -457,7 +478,18 @@ export function mount(session, opts, context, save) {
                   <button type="button" data-open="live" style="white-space:nowrap;width:100%">해설 열기</button>
                   <button type="button" data-open="settings" style="white-space:nowrap;width:100%">스튜디오 설정</button>
                 </div>
+                <details class="hm-reader">
+                  <summary>설정 안에서 해설 보기</summary>
+                  <div class="hm-reading" role="status"></div>
+                  <div class="hm-actions"><button type="button">해설 생성</button></div>
+                </details>
               </div></details>`;
+            const reader=el.querySelector('.hm-reader');
+            reader.addEventListener('toggle',syncQuick);
+            reader.querySelector('button').addEventListener('click',()=>{
+                if(session.data.generating)session.stop();
+                else if(opts.enabled&&session.data.ready&&!session.data.state.paused)session.enqueue(true);
+            });
             const select=el.querySelector('[data-hm-key="profile"]');
             const refresh=()=>{
                 const list=profiles(context()).map(p=>[p.id,p.name]);
@@ -482,6 +514,7 @@ export function mount(session, opts, context, save) {
         syncQuick();
     }
     window.addEventListener('resize',fit);
+    window.addEventListener('pageshow',fit);
     window.visualViewport?.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('scroll',fit);
     const form=document.getElementById('send_form');

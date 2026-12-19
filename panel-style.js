@@ -382,7 +382,7 @@ header,#dock,#nav{flex-shrink:0}
 #shell .micro{position:relative;touch-action:none;user-select:none;-webkit-user-select:none}
 .micro .dot{position:absolute;right:2px;top:4px}
 #shell .micro.pinned{position:fixed}
-.toast{bottom:12vh;pointer-events:none;max-width:90%;white-space:normal;min-width:160px;text-align:center}
+.toast{position:absolute;bottom:12%;pointer-events:none;max-width:90%;white-space:normal;min-width:160px;text-align:center}
 .setting{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--line);padding:12px 0;gap:8px;font-size:13px}
 .setting select,.setting input[type=range]{max-width:58%}
 .setting input{accent-color:var(--accent);min-width:20px;min-height:20px}
@@ -457,7 +457,7 @@ nav:empty{display:none}
  #shell #choices button svg{width:13px}
 }
 /* Retain the recorder geometry even if the host has an older extension stylesheet. */
-:host {position:fixed;inset:0;display:block;pointer-events:none;isolation:isolate;z-index:10050}
+:host {position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;display:block;pointer-events:none;isolation:isolate;z-index:10050}
 :host([hidden]){display:none!important}
 #shell{box-sizing:border-box;max-width:100%;min-width:0}
 #shell.wide{max-height:calc(var(--available,100vh) - var(--gap,64px) - 4px)}

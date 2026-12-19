@@ -1,5 +1,5 @@
 /* Only the native SillyTavern drawer and the root belong in the host page. */
-#hotmic-recorder {position:fixed;inset:0;z-index:10050;pointer-events:none;display:block}
+#hotmic-recorder {position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;z-index:10050;pointer-events:none;display:block}
 #hotmic-recorder[hidden]{display:none!important}
 #hotmic-settings {width:100%;min-width:0;box-sizing:border-box}
 #hotmic-settings summary {list-style:none;display:flex;align-items:center;justify-content:space-between;gap:.55em;cursor:pointer;min-height:34px}
@@ -23,3 +23,9 @@
 #hotmic-settings .hm-actions button:first-child {background:#482c39;color:#fff1f6;border-color:#8c5462;text-shadow:none}
 #hotmic-settings .hm-actions button:first-child::before {content:'';margin-right:3px;height:7px;width:7px;background:#ff7894;border-radius:50%}
 #hotmic-settings .hm-actions button:active {opacity:.75}
+#hotmic-settings .hm-reader {margin-top:8px}
+#hotmic-settings .hm-reader summary {justify-content:center;font-size:.95em}
+#hotmic-settings .hm-reader summary::after {content:'＋'}
+#hotmic-settings .hm-reader[open] summary::after {content:'−'}
+#hotmic-settings .hm-reading {max-height:40vh;max-height:40dvh;overflow:auto;padding:12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--SmartThemeBorderColor,#8885);border-radius:9px;user-select:text}
+#hotmic-settings .hm-reader button:disabled {opacity:.55;cursor:default}
