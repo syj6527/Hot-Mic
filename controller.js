@@ -1,8 +1,8 @@
-import { blank, latest, roomId, snapshot, collect, reconcile } from './context.js?v=3.0.5';
-import { byMode, pickStyle } from './catalog.js?v=3.0.5';
-import { request, parseTake, promptFor } from './engine.js?v=3.0.5';
-import { pickPreviewEmojis } from './effects.js?v=3.0.5';
-import { stamp } from './view.js?v=3.0.5';
+import { blank, latest, roomId, snapshot, collect, reconcile } from './context.js?v=3.1.0';
+import { byMode, pickStyle } from './catalog.js?v=3.1.0';
+import { request, parseTake, promptFor } from './engine.js?v=3.1.0';
+import { pickPreviewEmojis } from './effects.js?v=3.1.0';
+import { stamp } from './view.js?v=3.1.0';
 
 export function settings(target) {
     const s=target['hot-mic'] || (target['hot-mic']={});

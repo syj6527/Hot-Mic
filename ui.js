@@ -1,8 +1,8 @@
-import { allStyles, modes, byMode } from './catalog.js?v=3.0.5';
-import { profiles } from './engine.js?v=3.0.5';
-import { panelStyle } from './panel-style.js?v=3.0.5';
-import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.5';
-import { trimText } from './context.js?v=3.0.5';
+import { allStyles, modes, byMode } from './catalog.js?v=3.1.0';
+import { profiles } from './engine.js?v=3.1.0';
+import { panelStyle } from './panel-style.js?v=3.1.0';
+import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.1.0';
+import { trimText } from './context.js?v=3.1.0';
 
 export function mount(session, opts, context, save) {
     const host=document.createElement('div');
@@ -176,8 +176,12 @@ export function mount(session, opts, context, save) {
         nav.innerHTML=blocks.map((s,i)=>button('jump',s.label,i,i===0?'active':'')).join('');
         const notice=error || (state.paused?'일시정지 · REC를 눌러 재개':!ready?session.data.loading?'이 방의 기록을 읽고 있어요…':'채팅을 열어 주세요.':'');
         const heading=t?[byMode(t.mode).name,t.sub,t.mood,t.clock].filter(Boolean).map(esc).join(' · '):'';
+        const selection=allStyles.find(s=>s.id===opts.sub);
+        const pending=t && opts.sub!=='*' && (selection ? selection.id!==t.style :
+            opts.mode!==t.mode || (opts.sub!=='random' && byMode(opts.mode).styles.find(s=>s.id===t.style)?.group!==opts.sub));
         const action=button('refresh','↻ 생성');
         body.innerHTML=(notice?'<div class="box">'+esc(notice)+'</div>':'')+
+            (pending?'<div class="box">아래는 이전 해설이에요. '+button('refresh','↻ '+esc(selection?.name||byMode(opts.mode).name)+' 생성')+'</div>':'')+
             (t?'<div class="statusbar"><span>'+heading+'</span>'+button('copy','복사')+'</div>':
                 '<div class="box"><b>HOT MIC</b><p>모드와 스타일을 고르고 ↻을 누르세요. 생성할 때 선택한 연결을 사용합니다.</p>'+action+'</div>')+
             blocks.map(s=>s.html).join('')+
@@ -246,7 +250,7 @@ export function mount(session, opts, context, save) {
         const range=(key,title,min,max)=>'<label class="setting"><span>'+title+' <output>'+esc(opts[key])+'</output></span><input type="range" min="'+min+'" max="'+max+'" value="'+esc(opts[key])+'" data-key="'+key+'"></label>';
         const pp=profiles(context()).map(p=>[p.id,p.name]);
         if(opts.profile && !pp.some(p=>p[0]===opts.profile))pp.push([opts.profile,opts.profile+' (기존 선택)']);
-        return '<div class="kicker">HOT MIC　/　3.0.5</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
+        return '<div class="kicker">HOT MIC　/　3.1.0</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
             '<button data-act="theme" data-arg="'+themeNames[i]+'" style="background:'+bg+';color:'+ink+'" class="'+(opts.theme===themeNames[i]?'sel':'')+'"><span style="color:'+accent+'">●　'+title+'</span><small style="color:'+sub+'">HOT MIC　/　0'+(i+1)+'</small></button>').join('')+'</div>'+
             range('opacity','불투명도',30,100)+toggle('auto','새 답변 자동 해설')+
             select('profile','연결 프로필',[['','현재 연결'],...pp])+
@@ -488,7 +492,7 @@ export function mount(session, opts, context, save) {
             el.className='extension_settings';el.id='hotmic-settings';
             el.innerHTML=`<details class="inline-drawer">
               <summary class="inline-drawer-header">
-                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.5</span></span>
+                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.1.0</span></span>
                 <span class="inline-drawer-icon fa-solid fa-circle-chevron-down down" aria-hidden="true"></span>
               </summary>
               <div class="hm-quick">

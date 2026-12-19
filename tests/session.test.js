@@ -316,7 +316,7 @@ test('raw, profile and fallback keep literal macro markers as JSON data',async()
     ctx.extensionSettings={connectionManager:{profiles:[{id:'id1',name:'Test'}]}};
     ctx.ConnectionManagerRequestService={sendRequest:async(_id,msg)=>{sent.push(msg[0].content);return {content:'ok'}}};
     const scene=collect(ctx,snapshot(ctx),opts,blank());
-    const prompt=promptFor(scene,opts,allStyles[0],[{preview:'{{user}}',angle:'{{char}}'}]);
+    const prompt=promptFor(scene,opts,allStyles[0],[parseTake({...reply,preview:'{{user}}',angle:'{{char}}'},scene,opts,allStyles[0])]);
     await request(ctx,opts,prompt,ac.signal);
     opts.profile='id1';
     await request(ctx,opts,prompt,ac.signal);
@@ -332,7 +332,7 @@ test('raw, profile and fallback keep literal macro markers as JSON data',async()
 });
 test('narrowing to recent/current excludes previews created from wider chat history',()=>{
     const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
-    const history=[{rev:scene.target.rev,preview:'PREVIOUS-SUMMARY',angle:'OLD-ANGLE'}];
+    const history=[parseTake({...reply,preview:'PREVIOUS-SUMMARY',angle:'OLD-ANGLE'},scene,opts,allStyles[0])];
     for(const k of ['current','recent5','smart','all']){
         opts.context=k;
         assert.equal(promptFor(scene,opts,allStyles[0],history).includes('PREVIOUS-SUMMARY'),['smart','all'].includes(k));
@@ -365,4 +365,90 @@ test('an unavailable browser database falls back to RAM and does not block the p
         if(descriptor)Object.defineProperty(globalThis,'indexedDB',descriptor);
         else delete globalThis.indexedDB;
     }
+});
+
+const getStyle=id=>allStyles.find(s=>s.id===id);
+const family=getStyle('variety/육아 예능'), tape=getStyle('horror/아날로그 호러');
+const vcr={title:'약속',footage:'<img>를 꺼낸다.',caption:'먼저 웃은 쪽',guardian:'A',question:'언제 주셨어요?',reply:'방금요.',tip:'약속을 먼저 확인해요.'};
+const recording={title:'<script> 4번',frames:['00:00','00:05','00:12'].map((time,i)=>({time,picture:'화면'+i,sound:'소리'+i}))};
+const schema=p=>JSON.parse(p.split('JSON 객체 하나만 반환: ')[1].split('\n')[0]);
+
+test('all 176 styles send only their selected brief, only for presets that request the main feature',()=>{
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    assert.equal(new Set(allStyles.map(s=>s.prompt)).size,176);
+    for(const s of allStyles) {
+        for(const preset of ['all','broadcast','fact','interview']) {
+            const p=promptFor(scene,{...opts,preset},s,[]);
+            const body=['all','broadcast'].includes(preset);
+            assert.equal(p.includes(s.prompt),body,s.id);
+            assert.equal('director' in schema(p),body,s.id);
+            assert.equal('video' in schema(p),body && s.id==='community/유튜브',s.id);
+            assert.equal(p.split('director 전용 지시: ').length,body?2:1);
+            assert.deepEqual(JSON.parse(p.split('자료 JSON: ')[1]).passages,scene.passages);
+        }
+    }
+});
+test('synthetic history is restricted to one edition, preset and exact style before applying the cap',()=>{
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    const same=parseTake({...reply,preview:'MATCH',angle:'ANGLE-A'},scene,opts,family);
+    const excluded=[tape.id,'variety/서바이벌',undefined].map(style=>({...same,style}));
+    excluded.push({...same,edition:undefined},{...same,preset:'interview'});
+    const other=excluded.map(t=>({...t,preview:'EXCLUDED',angle:'EXCLUDED'}));
+    const history=[...other,...other,...Array.from({length:9},(_,i)=>({...same,preview:'MATCH'+i}))];
+    const p=promptFor(scene,opts,family,history);
+    assert.doesNotMatch(p,/EXCLUDED|MATCH7/);
+    assert.match(p,/MATCH6/);
+    assert.doesNotMatch(promptFor(scene,{...opts,memory:false},family,history),/MATCH|EXCLUDED/);
+});
+test('one RP scene can switch from family TV to tape to story without carrying over the previous script',async()=>{
+    const {ctx,s,opts}=harness(),raw=structuredClone(ctx.chat),requests=[];
+    await s.enter();
+    for(const [style,director] of [[family,vcr],[tape,recording],[getStyle('fiction/동화'),{title:'별',paragraphs:['별이 떴어요.']}]]) {
+        opts.mode=style.mode;opts.sub=style.id;
+        ctx.generateRaw=async({prompt})=>{
+            requests.push(prompt);
+            return JSON.stringify({director,preview:'PREVIOUS-'+style.name,angle:'PREVIOUS-'+style.id});
+        };
+        s.enqueue(true);await s.run();
+        assert.equal(s.data.current.style,style.id);
+        assert.equal(s.data.error,'');
+    }
+    assert.equal(requests.length,3);
+    for(const p of requests) assert.doesNotMatch(p,/PREVIOUS-/);
+    assert.ok(schema(requests[0]).director.guardian);
+    assert.ok(schema(requests[1]).director.frames);
+    assert.ok(schema(requests[2]).director.paragraphs);
+    assert.doesNotMatch(requests[1],/교육방송|육아|보호자/);
+    assert.match(requests[1],/본문과 미리보기는 끝까지 무섭게/);
+    assert.doesNotMatch(requests[2],/테이프|육아|보호자|아날로그/);
+    assert.deepEqual(ctx.chat,raw);
+    s.stop();
+});
+test('family and analog scripts render and copy in sequence, reject missing content, and read legacy text',()=>{
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    for(const [style,director,label] of [[family,vcr,'육아 관찰실'],[tape,recording,'녹화본']]) {
+        const t=parseTake({director},scene,opts,style);
+        assert.equal(sections(t)[0].label,label);
+        assert.doesNotMatch(feature(t),/<script>|<img>/);
+        assert.ok(plain(t).endsWith(t.director));
+        assert.equal(parseTake(reply,scene,opts,style).director,reply.director);
+        assert.throws(()=>parseTake({inner:'x',director:{}},scene,opts,style));
+        assert.equal(parseTake({fact:'ok'},scene,{...opts,preset:'fact'},style).fact,'ok');
+    }
+    assert.match(feature(parseTake({director:vcr},scene,opts,family)),/VCR.*자막.*육아 전문가.*A:.*오늘의 제안/s);
+    assert.match(feature(parseTake({director:recording},scene,opts,tape)),/VHS.*00:00.*소리0.*00:12.*소리2/s);
+    assert.throws(()=>parseTake({director:{frames:recording.frames.toReversed()}},scene,opts,tape),/시간순/);
+});
+test('read-aloud tales have their own length and language without applying nursery prose to poetry',()=>{
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    const story=getStyle('fiction/동화');
+    for(const [length,words] of Object.entries({short:'4~5',normal:'6~9',long:'10~14',max:'15~20'})){
+        const p=promptFor(scene,{...opts,length},story,[]);
+        assert(p.includes(words+'문장'));
+        assert.match(p,/5~8세.*그림동화/);
+        assert.match(p,/했어요/);
+    }
+    assert.doesNotMatch(promptFor(scene,{...opts,language:'en'},story,[]),/했어요/);
+    assert.match(promptFor(scene,opts,getStyle('fiction/전래동화'),[]),/구연체/);
+    assert.doesNotMatch(promptFor(scene,opts,getStyle('fiction/현대시'),[]),/그림동화|paragraphs/);
 });

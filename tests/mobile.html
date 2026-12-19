@@ -28,6 +28,7 @@ const result=document.querySelector('#result');
 const verify=(condition,label)=>{if(!condition)throw new Error(label)};
 const frame=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
 const opts=settings({});
+opts.sub='variety/토크쇼';
 let ui,calls=0;
 const ctx={
     chatId:'mobile',characterId:0,characters:[{name:'A',avatar:'a.png'}],
@@ -115,6 +116,25 @@ async function run(){
     verify(rect('#choices').height>0&&rect('#dock').height>0,'메뉴 복구');
     find('#clock').click();
     verify(!find('.toast').hidden&&find('.toast').textContent.includes('누적'),'시계 안내');
+    const checks=[
+        ['variety','육아 예능','.family .cue',{title:'관찰',footage:'선물을 준다.',caption:'약속은요?',guardian:'보호자',question:'어느 쪽이 먼저였죠?',reply:'선물이요.',tip:'순서를 알려 주세요.'}],
+        ['horror','아날로그 호러','.tape .frame',{title:'기록 1',frames:['00:00','00:01','00:03'].map(time=>({time,picture:'빈 복도',sound:'발소리'}))}],
+        ['fiction','동화','.tale p',{title:'선물',paragraphs:['아주 작은 상자가 있었어요.','안에서 새가 날아왔어요.']}],
+    ];
+    for(const [mode,name,selector,director] of checks){
+        const before=calls;
+        find('#choices [data-act="modes"]').click();
+        find('[data-act="mode"][data-arg="'+mode+'"]').click();
+        find('[data-act="choose"][data-arg="'+mode+'/'+name+'"]').click();
+        await frame();
+        verify(calls===before && find('#body').textContent.includes('이전 해설'),name+' 이전 해설 표시');
+        ctx.generateRaw=async()=>{calls++;return JSON.stringify({inner:'속마음',director,fact:'근거',interview:'반응'})};
+        find('#body [data-act="refresh"]').click();
+        await session.run(); await frame();
+        verify(calls===before+1 && find(selector) && !find('#body').textContent.includes('이전 해설'),name+' 본문');
+        verify(find('#body').scrollWidth<=find('#body').clientWidth+1,name+' 본문 폭');
+        verify(find('#nav').children.length===4,name+' 코너');
+    }
     document.title=result.textContent='PASS · Hot Mic '+innerWidth+' × '+innerHeight;
 }
 run().catch(e=>{document.title=result.textContent='FAIL · '+e.message;console.error(e);});

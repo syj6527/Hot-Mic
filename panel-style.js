@@ -272,7 +272,15 @@ article section{min-height:100%}
 .bts{border-top:11px dashed var(--line);border-radius:0}
 .hymn{text-align:center}
 .hymn h2{font-family:serif}
-.variety p:nth-child(even){font-weight:bold;color:var(--accent)}
+.variety:not(.family) p:nth-child(even),.family .cue{font-weight:bold;color:var(--accent)}
+.family .cue{border-left:3px solid var(--accent);padding-left:10px}
+.haunt.tape{background:#242427;color:#f5f2e8;border-color:#555359;transform:none;color-scheme:dark}
+.haunt.tape .seal,.haunt.tape .slug,.haunt.tape time{color:#ffaca4;border-color:currentColor}
+.haunt.tape h2,.haunt.tape footer{border-color:#737177;color:inherit}
+.haunt.tape p{font:inherit;line-height:1.7}
+.haunt.tape .frame{margin-bottom:4px}
+.haunt.tape time{display:block;font:600 13px/1.8 monospace;letter-spacing:1px}
+.haunt.tape .audio{color:#cbc9c4;font-size:.92em;margin:0 0 16px}
 .social p{padding:12px 0;border-bottom:1px solid var(--line)}
 .fm p{font-size:15px;line-height:2}
 .muted{color:var(--sub)}
