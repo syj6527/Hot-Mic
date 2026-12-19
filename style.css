@@ -27,5 +27,5 @@
 #hotmic-settings .hm-reader summary {justify-content:center;font-size:.95em}
 #hotmic-settings .hm-reader summary::after {content:'＋'}
 #hotmic-settings .hm-reader[open] summary::after {content:'−'}
-#hotmic-settings .hm-reading {max-height:40vh;max-height:40dvh;overflow:auto;padding:12px;line-height:1.75;white-space:pre-wrap;overflow-wrap:anywhere;border:1px solid var(--SmartThemeBorderColor,#8885);border-radius:9px;user-select:text}
+#hotmic-settings .hm-reading {max-height:40vh;max-height:40dvh;overflow:auto;padding:12px;line-height:1.75;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere;border:1px solid var(--SmartThemeBorderColor,#8885);border-radius:9px;user-select:text}
 #hotmic-settings .hm-reader button:disabled {opacity:.55;cursor:default}

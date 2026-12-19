@@ -232,6 +232,8 @@ article section{min-height:100%}
 .book h2{font:700 24px/1.55 serif;letter-spacing:2px}
 .book p{font:16px/2.1 "Noto Serif CJK KR",serif;text-align:left}
 .book:after{content:"❦";font-size:26px;color:var(--accent)}
+.book.tale h2{font-size:22px;letter-spacing:-.35px;line-height:1.5;margin:12px 0 20px}
+.book.tale p{line-height:1.92;letter-spacing:0;margin:0 0 .9em;word-break:keep-all;overflow-wrap:anywhere}
 
 .receipt{background:#fffaf0;color:#322923;border-radius:0;border-bottom:4px dotted #938776}
 .receipt .slug{color:#8d5a25}
@@ -394,7 +396,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid 
 .actions .btn{color:var(--ink)}
 .statusbar{display:flex;gap:7px;align-items:center;justify-content:space-between;font-size:11px;color:var(--sub);margin-bottom:11px}
 .statusbar .btn{font-size:11px;min-height:30px;padding:4px 8px}
-.text{white-space:pre-wrap;word-break:normal;overflow-wrap:anywhere}
+.text{white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
 #video{background:radial-gradient(ellipse at 90% 80%,#9e5f52 0%,#462538 50%,#191420);display:grid;place-items:center;min-height:175px}
 #subtitle{font-size:15px;max-height:64%;overflow:auto}
 #bar input{width:100%}

@@ -71,6 +71,45 @@ test('same chat name scoped by account, group and character',()=>{
     assert.equal(new Set(ids).size,4);
     assert.equal(roomId({...ctx,chatId:null},1),null);
 });
+test('split Korean prose is repaired for new takes, archived display and copying without joining speakers',()=>{
+    const inner='[선장]\r\n더럽고 눅 \r\n\r\n 눅한 이 배 밑바닥. 이 이해가 맞나?\n\n[항해사]\n바닥이 촉 촉해졌\n습니다.';
+    const expected='[선장]\n더럽고 눅눅한 이 배 밑바닥. 이 이해가 맞나?\n\n[항해사]\n바닥이 촉촉해졌습니다.';
+    const saved=Object.freeze({inner,mode:'docu'});
+    assert.equal(plain(saved),expected);
+    assert(sections(saved)[0].html.includes(expected));
+    assert.equal(saved.inner,inner);
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    assert.equal(parseTake({inner},scene,opts,allStyles[0]).inner,expected);
+});
+test('tales render and copy complete paragraphs, including dialogue, and accept older strings',()=>{
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    const director={title:'제목: 어디 갔을까?',paragraphs:['바닥을 더듬었어요.\n손에 뭐가 걸렸지요.','“이건 누구 거니?”','<표식>이 보였어요.']};
+    for(const id of ['fiction/동화','fiction/전래동화']) {
+        const style=allStyles.find(s=>s.id===id);
+        const take=parseTake({director},scene,opts,style);
+        const html=feature(take);
+        assert.match(html,/<h2>어디 갔을까\?<\/h2>/);
+        assert.equal(html.match(/<p>/g).length,3);
+        assert.match(html,/&lt;표식&gt;/);
+        assert.equal(take.director,'어디 갔을까?\n\n바닥을 더듬었어요. 손에 뭐가 걸렸지요.\n\n“이건 누구 거니?”\n\n<표식>이 보였어요.');
+        assert.equal(plain({...take,preview:''}),take.director);
+        const old={mode:'fiction',sub:style.name,director:'제목: 작은 빛\n빛이 났어요.\n아이가 뒤돌았어요.\n“어디 있니?”'};
+        assert.match(feature(old),/<h2>작은 빛<\/h2><p>빛이 났어요. 아이가 뒤돌았어요.<\/p><p>“어디 있니\?”<\/p>/);
+        assert.throws(()=>parseTake({inner:'A',director:{title:'제목',paragraphs:[]}},scene,opts,style),/동화 본문/);
+        assert.equal(parseTake({fact:'사실'},scene,{...opts,preset:'fact'},style).fact,'사실');
+    }
+});
+test('verse keeps authored line breaks and formatted records retain their own fields',()=>{
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    for(const id of ['fiction/현대시','fiction/서사시','horror/복원된 녹취록']) {
+        const style=allStyles.find(s=>s.id===id);
+        const director='시계\n똑\n똑한 시계\n\n한 번 더';
+        const take=parseTake({director},scene,opts,style);
+        assert.equal(take.director,director);
+        assert(plain(take).endsWith(director));
+        assert(!feature(take).includes('book tale'));
+    }
+});
 test('edits, deletions, swipe and branch invalidate only divergent revisions',()=>{
     const ctx=mock();ctx.chat.push({mes:'z',swipe_id:1});
     const rows=snapshot(ctx);

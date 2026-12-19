@@ -1,8 +1,8 @@
-import { allStyles, modes, byMode } from './catalog.js';
-import { profiles } from './engine.js?v=3.0.3';
-import { panelStyle } from './panel-style.js?v=3.0.3';
-import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.3';
-import { trimText } from './context.js?v=3.0.3';
+import { allStyles, modes, byMode } from './catalog.js?v=3.0.4';
+import { profiles } from './engine.js?v=3.0.4';
+import { panelStyle } from './panel-style.js?v=3.0.4';
+import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.4';
+import { trimText } from './context.js?v=3.0.4';
 
 export function mount(session, opts, context, save) {
     const host=document.createElement('div');
@@ -246,7 +246,7 @@ export function mount(session, opts, context, save) {
         const range=(key,title,min,max)=>'<label class="setting"><span>'+title+' <output>'+esc(opts[key])+'</output></span><input type="range" min="'+min+'" max="'+max+'" value="'+esc(opts[key])+'" data-key="'+key+'"></label>';
         const pp=profiles(context()).map(p=>[p.id,p.name]);
         if(opts.profile && !pp.some(p=>p[0]===opts.profile))pp.push([opts.profile,opts.profile+' (기존 선택)']);
-        return '<div class="kicker">HOT MIC　/　3.0.3</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
+        return '<div class="kicker">HOT MIC　/　3.0.4</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
             '<button data-act="theme" data-arg="'+themeNames[i]+'" style="background:'+bg+';color:'+ink+'" class="'+(opts.theme===themeNames[i]?'sel':'')+'"><span style="color:'+accent+'">●　'+title+'</span><small style="color:'+sub+'">HOT MIC　/　0'+(i+1)+'</small></button>').join('')+'</div>'+
             range('opacity','불투명도',30,100)+toggle('auto','새 답변 자동 해설')+
             select('profile','연결 프로필',[['','현재 연결'],...pp])+
@@ -487,7 +487,7 @@ export function mount(session, opts, context, save) {
             el.className='extension_settings';el.id='hotmic-settings';
             el.innerHTML=`<details class="inline-drawer">
               <summary class="inline-drawer-header">
-                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.3</span></span>
+                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.4</span></span>
                 <span class="inline-drawer-icon fa-solid fa-circle-chevron-down down" aria-hidden="true"></span>
               </summary>
               <div class="hm-quick">
