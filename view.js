@@ -9,8 +9,8 @@ export const themes=[
 ['그린','#f9fcf7','#233423','#576955','#41724b','#eaf2e7','#d3e1d0','#215e8a'],
 ['블루','#f4f8fd','#23364a','#57697d','#386695','#e7eff9','#d5e2f1','#1459a0']];
 paths.max='M3 8V3h5m8 0h5v5m0 8v5h-5M8 21H3v-5';paths.close='M5 5l14 14M5 19 19 5';paths.dice='M4 4H20V20H4ZM8 8h.3M12 12h.3M16 16h.3M8 16h.3M16 8h.3';paths.grid='M3 3H10V10H3ZM14 3H21V10H14ZM3 14H10V21H3ZM14 14H21V21H14Z';paths.setup='M3 7h9m4 0h5M3 17h4m4 0h10M12 7a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 17a2 2 0 1 0 4 0a2 2 0 1 0-4 0';paths.wave='M3 10v4m4-8v12m5-16v20m5-16v12m4-8v4';paths.book='M6 3h12v18l-6-5-6 5Z';
-import { byMode } from './catalog.js?v=3.0.4';
-import { isTale, prose, taleParts, taleText } from './prose.js?v=3.0.4';
+import { byMode } from './catalog.js?v=3.0.5';
+import { isTale, prose, taleParts, taleText } from './prose.js?v=3.0.5';
 paths.refresh='M4 11a8 8 0 1 1 2 7M4 4v7h7';
 paths.memory='M3 6a9 3 0 1 0 18 0a9 3 0 1 0-18 0M3 6v12c0 4 18 4 18 0V6M3 12c0 4 18 4 18 0';
 paths.stop='M6 6h12v12H6Z';
@@ -129,7 +129,7 @@ export function sections(t) {
     const m=byMode(t.mode);
     const labels = m.id==='backstage' ? ['카메라 밖','제작 노트','한마디'] :
         m.id==='radio' ? ['사연 너머','신청곡','청취자 문자'] : ['속마음 유출','팩트체크','마이크에 잡힘'];
-    const fields=[['inner',labels[0]],['director',m.label],['fact',labels[1]],['interview',labels[2]]];
+    const fields=[['inner',labels[0]],['director',t.style==='dating/개인 인터뷰실'?'인터뷰실':m.label],['fact',labels[1]],['interview',labels[2]]];
     return fields.filter(([k])=>t[k] || (k==='director'&&t.video)).map(([k,label])=>{
         const body=k==='director'?feature(t):'<div class="text '+(k==='interview'?'quote':'')+'">'+esc(prose(t[k]))+'</div>';
         return {label, html:'<section><div class="kicker">[ '+label+' ]</div>'+body+'</section>'};

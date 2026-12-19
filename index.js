@@ -1,10 +1,10 @@
-// Hot Mic 3.0.4 — read-only observer for SillyTavern
+// Hot Mic 3.0.5 — read-only observer for SillyTavern
 import { getContext, extension_settings } from '../../../extensions.js';
 import * as ST from '../../../../script.js';
 import * as user from '../../../user.js';
-import { createSession, settings } from './controller.js?v=3.0.4';
-import { createStore } from './storage.js?v=3.0.4';
-import { mount } from './ui.js?v=3.0.4';
+import { createSession, settings } from './controller.js?v=3.0.5';
+import { createStore } from './storage.js?v=3.0.5';
+import { mount } from './ui.js?v=3.0.5';
 
 function init() {
     if(document.getElementById('hotmic-recorder')) return;
@@ -41,7 +41,7 @@ function init() {
     setInterval(()=>{if(opts.enabled && !session.data.state.paused)session.checkpoint();},30000);
     ui.install();
     void session.enter();
-    console.info('[Hot Mic] 3.0.4 · 21 modes / 176 styles');
+    console.info('[Hot Mic] 3.0.5 · 21 modes / 176 styles');
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
 else init();

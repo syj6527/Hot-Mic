@@ -1,18 +1,20 @@
-import { blank, latest, roomId, snapshot, collect, reconcile } from './context.js?v=3.0.4';
-import { byMode, pickStyle } from './catalog.js?v=3.0.4';
-import { request, parseTake, promptFor } from './engine.js?v=3.0.4';
-import { pickPreviewEmojis } from './effects.js';
-import { stamp } from './view.js?v=3.0.4';
+import { blank, latest, roomId, snapshot, collect, reconcile } from './context.js?v=3.0.5';
+import { byMode, pickStyle } from './catalog.js?v=3.0.5';
+import { request, parseTake, promptFor } from './engine.js?v=3.0.5';
+import { pickPreviewEmojis } from './effects.js?v=3.0.5';
+import { stamp } from './view.js?v=3.0.5';
 
 export function settings(target) {
     const s=target['hot-mic'] || (target['hot-mic']={});
     const defaults={
         enabled:true, state:'ticker', fullscreen:false, mode:'variety', sub:'random',
-        context:'smart', profile:'', language:'ko', tone:'auto', length:'normal',
+        context:'smart', profile:'', language:'ko', tone:'deadpan', length:'normal',
         preset:'all', autoscroll:true, scrollSpeed:40, opacity:97, theme:'wine',
         fxFrequency:30, bookmarks:[], memory:true, auto:true, fallback:false, tokens:8192,
     };
     for(const [k,v] of Object.entries(defaults)) if(s[k]===undefined) s[k]=v;
+    // The former default was "auto". Opting into adaptive delivery now uses "scene".
+    if(s.tone==='auto' || !s.tone) s.tone='deadpan';
     if(!Array.isArray(s.bookmarks)) s.bookmarks=[];
     if(s.theme==='midnight') s.theme='blue';
     if(s.theme==='sepia') s.theme='parchment';

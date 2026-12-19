@@ -1,6 +1,6 @@
 export function pickPreviewEmojis(data, s) {
     const base = Math.max(0, Math.min(100, s.fxFrequency || 0));
-    if (base === 0) return '';
+    if (base === 0 || data.quiet) return '';
 
     const mode = data.mode;
     if (/슬픔|애도|비극|상실|눈물|추모|grief|sorrow|sadness/i.test(data.mood)) return '';

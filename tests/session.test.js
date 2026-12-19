@@ -5,6 +5,7 @@ import { roomId, snapshot, collect, blank, reconcile } from '../context.js';
 import { settings, createSession } from '../controller.js';
 import { promptFor, parseTake, request } from '../engine.js';
 import { feature, plain, sections, themes } from '../view.js';
+import { pickPreviewEmojis } from '../effects.js';
 
 const reply={inner:'A',director:'Line 1\nLine 2',interview:'Q&A',fact:'C',preview:'D',refs:[1,2,888]};
 function mock(){
@@ -43,6 +44,8 @@ test('all styles produce their own prompts, four sections, no hard-coded RP and 
         assert.ok(style.prompt.length>20,style.name);
         const p=promptFor(scene,opts,style,[]);
         assert.ok(p.includes(style.name));
+        assert.match(p,/데드팬 코미디/);
+        assert(!p.includes('undefined'));
         assert.doesNotMatch(p,/써니|킬리언|밴스|나이트폴/);
         prompts.add(p);
         const take=parseTake({...reply,director:'<script>\n<img onerror=1>'},scene,opts,style);
@@ -51,6 +54,37 @@ test('all styles produce their own prompts, four sections, no hard-coded RP and 
         assert.deepEqual(take.refs,[1,2]);
     }
     assert.equal(prompts.size,176);
+});
+test('only the former automatic default changes on upgrade, and the current tone controls the next request',async()=>{
+    assert.equal(settings({'hot-mic':{tone:'auto'}}).tone,'deadpan');
+    const {s,ctx,opts}=harness();
+    ctx.chat[1].mes='This is an emergency.';
+    const prompts=[];
+    ctx.generateRaw=async p=>{prompts.push(p.prompt);return JSON.stringify(reply)};
+    await s.enter();
+    for(const tone of ['deadpan','진지하게','scene','유쾌하게','감성적으로','분석적으로','냉소적으로','따뜻하게']) {
+        if(prompts.length)opts.tone=tone;
+        assert.equal(settings({'hot-mic':opts}).tone,tone);
+        s.enqueue(true);await s.run();
+        const prompt=prompts.at(-1);
+        assert(prompt.includes('This is an emergency.'));
+        assert.equal(prompt.includes('데드팬 코미디'),tone==='deadpan');
+        assert.equal(prompt.includes('맥락에 맞춤'),tone==='scene');
+    }
+    assert.equal(prompts.length,8);
+});
+test('solo interview uses one guest and a separate hot mic line, including safe copy and old text fallback',()=>{
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    const style=allStyles.find(s=>s.id==='dating/개인 인터뷰실');
+    const director={title:'Q',guest:'<A>',exchanges:[{question:'왜요?',answer:'그냥.'},{question:'정말요?',answer:'네.'}]};
+    const t=parseTake({director,interview:'(작게) 끝났나?',quiet:true},scene,opts,style);
+    assert.equal(t.director,'Q\n제작진: 왜요?\n<A>: 그냥.\n제작진: 정말요?\n<A>: 네.');
+    assert.equal(sections(t)[0].label,'인터뷰실');
+    assert.doesNotMatch(feature(t),/<A>/);
+    assert.match(plain(t),/끝났나/);
+    assert.equal(pickPreviewEmojis(t,{fxFrequency:100}),'');
+    assert.equal(parseTake(reply,scene,opts,style).director,reply.director);
+    assert.equal(parseTake({interview:'한마디'},scene,{...opts,preset:'interview'},style).interview,'한마디');
 });
 test('long RP retrieval includes relevant older detail, latest only once, no hidden or unrelated chat',()=>{
     const ctx=mock(),opts=settings({});

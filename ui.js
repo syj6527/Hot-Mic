@@ -1,8 +1,8 @@
-import { allStyles, modes, byMode } from './catalog.js?v=3.0.4';
-import { profiles } from './engine.js?v=3.0.4';
-import { panelStyle } from './panel-style.js?v=3.0.4';
-import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.4';
-import { trimText } from './context.js?v=3.0.4';
+import { allStyles, modes, byMode } from './catalog.js?v=3.0.5';
+import { profiles } from './engine.js?v=3.0.5';
+import { panelStyle } from './panel-style.js?v=3.0.5';
+import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.5';
+import { trimText } from './context.js?v=3.0.5';
 
 export function mount(session, opts, context, save) {
     const host=document.createElement('div');
@@ -246,7 +246,7 @@ export function mount(session, opts, context, save) {
         const range=(key,title,min,max)=>'<label class="setting"><span>'+title+' <output>'+esc(opts[key])+'</output></span><input type="range" min="'+min+'" max="'+max+'" value="'+esc(opts[key])+'" data-key="'+key+'"></label>';
         const pp=profiles(context()).map(p=>[p.id,p.name]);
         if(opts.profile && !pp.some(p=>p[0]===opts.profile))pp.push([opts.profile,opts.profile+' (기존 선택)']);
-        return '<div class="kicker">HOT MIC　/　3.0.4</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
+        return '<div class="kicker">HOT MIC　/　3.0.5</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
             '<button data-act="theme" data-arg="'+themeNames[i]+'" style="background:'+bg+';color:'+ink+'" class="'+(opts.theme===themeNames[i]?'sel':'')+'"><span style="color:'+accent+'">●　'+title+'</span><small style="color:'+sub+'">HOT MIC　/　0'+(i+1)+'</small></button>').join('')+'</div>'+
             range('opacity','불투명도',30,100)+toggle('auto','새 답변 자동 해설')+
             select('profile','연결 프로필',[['','현재 연결'],...pp])+
@@ -256,7 +256,8 @@ export function mount(session, opts, context, save) {
             select('context','대화 범위',[['current','현재만'],['recent5','최근 5턴'],['smart','스마트 · 관련 과거 장면'],['all','전체에서 선별 · 확장']])+
             toggle('memory','독립 기억 · 최근 해설 및 고정')+
             '<small>이 브라우저에 방별로 저장해요. 끄면 기억의 사용과 추가 저장이 멈춥니다. 원문 범위는 위 설정을 따라요.</small>'+
-            select('tone','분위기',[['auto','자동 판단'],...['유쾌하게','따뜻하게','냉소적으로','진지하게','감성적으로','분석적으로'].map(v=>[v,v])])+
+            select('tone','분위기',[['deadpan','데드팬 코미디'],['scene','맥락에 맞춤'],...['유쾌하게','따뜻하게','냉소적으로','진지하게','감성적으로','분석적으로'].map(v=>[v,v])])+
+            '<small>기본은 정색하고 웃기는 데드팬 코미디예요. 장면마다 분위기를 자동으로 바꾸려면 ‘맥락에 맞춤’을 선택하세요.</small>'+
             select('length','분량',[['short','간결'],['normal','보통'],['long','장문'],['max','MAX · 특집']])+
             select('preset','구성',[['all','전체 4개'],['broadcast','속마음과 본문'],['fact','팩트체크만'],['interview','인터뷰만']])+
             select('language','언어',[['ko','한국어'],['en','English']])+
@@ -487,7 +488,7 @@ export function mount(session, opts, context, save) {
             el.className='extension_settings';el.id='hotmic-settings';
             el.innerHTML=`<details class="inline-drawer">
               <summary class="inline-drawer-header">
-                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.4</span></span>
+                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.5</span></span>
                 <span class="inline-drawer-icon fa-solid fa-circle-chevron-down down" aria-hidden="true"></span>
               </summary>
               <div class="hm-quick">
