@@ -192,3 +192,61 @@ test('received while an earlier generation is in flight schedules the newest tur
     ctx.generateRaw=async()=>JSON.stringify({...reply,preview:'newest'});await s.run();
     assert.equal(s.data.current.source,3);assert.equal(s.data.state.takes.length,1);s.stop();
 });
+test('raw, profile and fallback keep literal macro markers as JSON data',async()=>{
+    const ctx=mock(),opts=settings({}),ac=new AbortController(),sent=[];
+    ctx.chat[1].mes='One {{char}} and {{user}}';
+    ctx.characters[0].description='{{char}} keeps receipts.';
+    ctx.generateRaw=async p=>{sent.push(p.prompt);return 'ok'};
+    ctx.extensionSettings={connectionManager:{profiles:[{id:'id1',name:'Test'}]}};
+    ctx.ConnectionManagerRequestService={sendRequest:async(_id,msg)=>{sent.push(msg[0].content);return {content:'ok'}}};
+    const scene=collect(ctx,snapshot(ctx),opts,blank());
+    const prompt=promptFor(scene,opts,allStyles[0],[{preview:'{{user}}',angle:'{{char}}'}]);
+    await request(ctx,opts,prompt,ac.signal);
+    opts.profile='id1';
+    await request(ctx,opts,prompt,ac.signal);
+    opts.fallback=true;opts.profile='missing';
+    await request(ctx,opts,prompt,ac.signal);
+    assert.equal(sent.length,3);
+    for(const p of sent){
+        assert.equal(p.includes('{{'),false);
+        const data=JSON.parse(p.split('자료 JSON: ')[1]);
+        assert.deepEqual(data.passages,scene.passages);
+        assert.deepEqual(data.cast,scene.cast);
+    }
+});
+test('narrowing to recent/current excludes previews created from wider chat history',()=>{
+    const ctx=mock(),opts=settings({}),scene=collect(ctx,snapshot(ctx),opts,blank());
+    const history=[{rev:scene.target.rev,preview:'PREVIOUS-SUMMARY',angle:'OLD-ANGLE'}];
+    for(const k of ['current','recent5','smart','all']){
+        opts.context=k;
+        assert.equal(promptFor(scene,opts,allStyles[0],history).includes('PREVIOUS-SUMMARY'),['smart','all'].includes(k));
+    }
+});
+test('settings and opening a room are free of generation, even for a first greeting',async()=>{
+    const {ctx,s}=harness();
+    let calls=0;
+    ctx.chat=[{name:'A',mes:'Hello'}];
+    ctx.generateRaw=async()=>{calls++;return JSON.stringify(reply)};
+    await s.enter();s.reconfigure();await s.run();
+    assert.equal(calls,0);
+    s.enqueue(true);await s.run();
+    assert.equal(calls,1);
+    s.stop();
+});
+test('an unavailable browser database falls back to RAM and does not block the panel',async()=>{
+    const {createStore}=await import('../storage.js');
+    const descriptor=Object.getOwnPropertyDescriptor(globalThis,'indexedDB');
+    let warnings=0;
+    try {
+        Object.defineProperty(globalThis,'indexedDB',{configurable:true,value:{open:()=>({})}});
+        const db=createStore(()=>warnings++,20);
+        assert.deepEqual(await db.read('a'),blank());
+        await db.write('a',{...blank(),duration:55});
+        assert.equal((await db.read('a')).duration,55);
+        assert.deepEqual(await db.read('b'),blank());
+        assert.equal(warnings,1);
+    } finally {
+        if(descriptor)Object.defineProperty(globalThis,'indexedDB',descriptor);
+        else delete globalThis.indexedDB;
+    }
+});

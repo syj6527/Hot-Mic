@@ -1,5 +1,5 @@
 import { byMode, directions } from './catalog.js';
-import { trimText } from './context.js';
+import { trimText } from './context.js?v=3.0.1';
 
 const layouts = {
     all: ['inner', 'director', 'fact', 'interview'],
@@ -17,7 +17,8 @@ export function promptFor(scene, opts, style, takes) {
     const mode = byMode(style.mode);
     const fields = fieldsFor(opts);
     const tube = isTube(style) && fields.includes('director');
-    const avoid = opts.memory ? takes.filter(t=>opts.context!=='current'||t.rev===scene.target.rev).slice(0,7).map(t => ({
+    // Do not carry text from a wider earlier selection into a narrower request.
+    const avoid = opts.memory && ['smart','all'].includes(opts.context) ? takes.slice(0,7).map(t => ({
         style:t.style, angle:t.angle, preview:t.preview.slice(0,95),
     })) : [];
     const output = Object.fromEntries(fields.map(k=>[k,'string']));
@@ -78,8 +79,8 @@ export function parseTake(raw, scene, opts, style) {
         video: fields.includes('director') && isTube(style) ? normalizeVideo(obj?.video) : null};
     for(const k of fields) take[k]=txt(obj?.[k]);
     if (!fields.some(k=>take[k]) && !take.video) throw new Error('선택한 항목의 본문이 비어 있어요.');
-    take.preview ||= take.video?.title || fields.map(k=>take[k]).find(Boolean)?.slice(0,90) || style.name;
-    take.angle ||= trimText(take.director || take.preview,130);
+    take.preview = take.preview || take.video?.title || fields.map(k=>take[k]).find(Boolean)?.slice(0,90) || style.name;
+    take.angle = take.angle || trimText(take.director || take.preview,130);
     const refs = new Set(arr(obj?.refs).map(Number));
     refs.add(scene.target.i+1);
     take.refs=scene.passages.filter(p=>refs.has(p.id)).slice(-6).map(p=>p.id);
@@ -92,6 +93,10 @@ export function profiles(ctx) {
 export async function request(ctx, opts, prompt, signal) {
     const check = () => { if (signal.aborted) throw new DOMException('Stopped','AbortError'); };
     check();
+    // SillyTavern expands macros inside raw prompts. Encode literal runs of
+    // opening braces as JSON escapes before crossing either model boundary.
+    // A run can only occur inside a string in the JSON scene, never as syntax.
+    prompt=prompt.replace(/\{{2,}/g,run=>'\\u007b'.repeat(run.length));
     if (opts.profile) {
         const service=ctx.ConnectionManagerRequestService || ctx.connectionManagerRequestService;
         const list=profiles(ctx);

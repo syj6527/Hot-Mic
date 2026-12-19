@@ -1,17 +1,23 @@
 import { allStyles, modes, byMode } from './catalog.js';
-import { profiles } from './engine.js';
-import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js';
-import { trimText } from './context.js';
+import { profiles } from './engine.js?v=3.0.1';
+import { panelStyle } from './panel-style.js';
+import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.1';
+import { trimText } from './context.js?v=3.0.1';
 
 export function mount(session, opts, context, save) {
     const host=document.createElement('div');
     host.id='hotmic-recorder';
     const root=host.attachShadow({mode:'open'});
     root.innerHTML=shellHTML;
-    const sheet=document.createElement('link');
-    sheet.rel='stylesheet';
-    sheet.href=new URL('./panel.css',import.meta.url).href;
+    // The host page can be themed or still have the previous release's style.css.
+    // Only the actual controls receive pointer events.
+    const sheet=document.createElement('style');
+    sheet.textContent=panelStyle;
     root.prepend(sheet);
+    const anchors={position:'fixed',top:'0',bottom:'0',left:'0',right:'0',margin:'0',padding:'0',border:'0',
+        width:'auto',height:'auto','max-width':'none','max-height':'none',
+        'pointer-events':'none',visibility:'visible',opacity:'1',transform:'none'};
+    for(const [k,v] of Object.entries(anchors))host.style.setProperty(k,v,'important');
     document.body.appendChild(host);
     const $=id=>root.getElementById(id);
     const shell=$('shell'), drawer=$('drawer'), body=$('body'), nav=$('nav');
@@ -28,16 +34,17 @@ export function mount(session, opts, context, save) {
         const v=window.visualViewport;
         const bottom=(v?.offsetTop||0)+(v?.height||window.innerHeight);
         const form=document.getElementById('send_form')?.getBoundingClientRect();
-        const hasForm=form?.height>0 && form.top>bottom*.5 && form.top<=bottom;
-        const base=hasForm ? bottom-form.top+5 : 60;
+        const visible=v?.height || window.innerHeight;
+        const hasForm=form?.height>0 && form.top>bottom-visible*.5 && form.top<=bottom;
+        const base=Math.max(4,Math.min(hasForm ? bottom-form.top+5 : 60,visible-260));
         host.style.setProperty('--gap',Math.ceil(base+Math.max(0,window.innerHeight-bottom))+'px');
         host.style.setProperty('--available',(window.innerHeight-(v?.offsetTop||0))+'px');
         const pos=opts.iconPos;
-        if(pos) {
+        if(pos && Number.isFinite(pos.x) && Number.isFinite(pos.y)) {
             $('micro').classList.add('pinned');
             $('micro').style.left=Math.max(3,Math.min(window.innerWidth-54,pos.x))+'px';
             $('micro').style.top=Math.max(3,Math.min(bottom-54,pos.y))+'px';
-        }
+        } else $('micro').classList.remove('pinned');
     }
     function applyTheme() {
         const t=themes[themeNames.indexOf(opts.theme)] || themes[4];
@@ -55,9 +62,9 @@ export function mount(session, opts, context, save) {
     function changeState(view) {
         opts.state=view;
         if(view!=='panel') stopPlayer();
-        save();
         update('state');
         fit();
+        save();
     }
     function refreshPreview() {
         const {generating,error,current,state}=session.data;
@@ -80,8 +87,15 @@ export function mount(session, opts, context, save) {
     }
     function update(reason) {
         const {state,current,generating}=session.data;
-        if(['room','revision','clear'].includes(reason)){page='live';archiveTake=null;}
+        if(['room','revision','clear'].includes(reason)){
+            if(!['settings','modes','styles'].includes(page)) page='live';
+            archiveTake=null;
+        }
+        if(!host.isConnected)document.body.appendChild(host);
         host.hidden=!opts.enabled;
+        host.style.setProperty('display',opts.enabled?'block':'none','important');
+        const drawerOpen=document.getElementById('rm_extensions_block')?.classList.contains('openDrawer');
+        host.style.setProperty('z-index',drawerOpen?'2500':opts.state==='panel'?'100500':'10050','important');
         if(host.hidden) stopPlayer();
         shell.classList.toggle('mini',opts.state!=='panel');
         shell.classList.toggle('iconic',opts.state==='icon');
@@ -95,9 +109,7 @@ export function mount(session, opts, context, save) {
         const star=root.querySelector('[data-act=star]');
         star.innerHTML=ic('star',marked);
         star.classList.toggle('red',!!marked);
-        for(const el of document.querySelectorAll('[data-hotmic-switch]'))el.checked=opts.enabled;
-        const wand=document.getElementById('hotmic-wand-item');
-        if(wand) wand.textContent='🎙 Hot Mic · '+(opts.enabled?'켜짐':'꺼짐');
+        syncQuick();
         applyTheme();tick();refreshPreview();
         if(reason==='state') return;
         if(page==='live') show('live');
@@ -112,8 +124,8 @@ export function mount(session, opts, context, save) {
         drawer.hidden=live;
         root.querySelector('[data-act=star]').disabled=!live;
         for(const b of all('#dock button'))b.classList.toggle('active',b.dataset.act===(p==='styles'?'modes':p==='read'?'saved':p));
-        if(live){drawer.replaceChildren();renderLive();return;}
-        body.replaceChildren();
+        if(live){drawer.textContent='';renderLive();return;}
+        body.textContent='';
         const title={settings:'스튜디오 설정',modes:'방송 모드',styles:byMode(opts.mode).name+' · 세부 스타일',
             saved:'보관함',memory:'관찰 기록',read:'다시보기'}[p];
         drawer.scrollTop=0;
@@ -133,7 +145,7 @@ export function mount(session, opts, context, save) {
         const blocks=t?sections(t):[];
         nav.hidden=!blocks.length;
         nav.innerHTML=blocks.map((s,i)=>button('jump',s.label,i,i===0?'active':'')).join('');
-        const notice=error || (generating?'해설 생성 중…':state.paused?'일시정지 · REC를 눌러 재개':!ready?'채팅을 열어 주세요.':'');
+        const notice=error || (generating?'해설 생성 중…':state.paused?'일시정지 · REC를 눌러 재개':!ready?session.data.loading?'이 방의 기록을 읽고 있어요…':'채팅을 열어 주세요.':'');
         const heading=t?[byMode(t.mode).name,t.sub,t.mood,t.clock].filter(Boolean).map(esc).join(' · '):'';
         const action=button('refresh',generating?'중단':'↻ 생성');
         body.innerHTML=(notice?'<div class="box">'+esc(notice)+' '+(generating?action:'')+'</div>':'')+
@@ -180,7 +192,8 @@ export function mount(session, opts, context, save) {
                     button('pin',state.pins.includes(r.rev)?'★ 고정 해제':'☆ 고정',r.rev,'btn')+'</div>').join('');
             }
         } else if(page==='saved') {
-            html=button('export','보관함 파일로 내보내기');
+            html=button('export','이 방 별표 내보내기');
+            if(opts.bookmarks.length)html+=' '+button('exportLegacy','2.x 전체 내보내기');
             for(const [kind,title,collection] of [['saved','이 방의 별표',state.saved],['takes','최근 해설',opts.memory?state.takes:[]],['legacy','2.x 보관함 · 전체',opts.bookmarks]]) {
                 if(!collection.length)continue;
                 html+='<div class="kicker">'+title+'</div>';
@@ -201,10 +214,10 @@ export function mount(session, opts, context, save) {
         const select=(key,title,pairs)=>'<label class="setting">'+title+'<select data-key="'+key+'">'+pairs.map(([value,text])=>
             '<option value="'+esc(value)+'" '+(String(opts[key])===String(value)?'selected':'')+'>'+esc(text)+'</option>').join('')+'</select></label>';
         const toggle=(key,title)=>'<label class="setting">'+title+'<input type="checkbox" data-key="'+key+'" '+(opts[key]?'checked':'')+'></label>';
-        const range=(key,title,min,max)=>'<label class="setting"><span>'+title+' <output>'+opts[key]+'</output></span><input type="range" min="'+min+'" max="'+max+'" value="'+opts[key]+'" data-key="'+key+'"></label>';
+        const range=(key,title,min,max)=>'<label class="setting"><span>'+title+' <output>'+esc(opts[key])+'</output></span><input type="range" min="'+min+'" max="'+max+'" value="'+esc(opts[key])+'" data-key="'+key+'"></label>';
         const pp=profiles(context()).map(p=>[p.id,p.name]);
         if(opts.profile && !pp.some(p=>p[0]===opts.profile))pp.push([opts.profile,opts.profile+' (기존 선택)']);
-        return '<div class="kicker">HOT MIC　/　3.0.0</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
+        return '<div class="kicker">HOT MIC　/　3.0.1</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
             '<button data-act="theme" data-arg="'+themeNames[i]+'" style="background:'+bg+';color:'+ink+'" class="'+(opts.theme===themeNames[i]?'sel':'')+'"><span style="color:'+accent+'">●　'+title+'</span><small style="color:'+sub+'">HOT MIC　/　0'+(i+1)+'</small></button>').join('')+'</div>'+
             range('opacity','불투명도',30,100)+toggle('auto','새 답변 자동 해설')+
             select('profile','연결 프로필',[['','현재 연결'],...pp])+
@@ -235,7 +248,8 @@ export function mount(session, opts, context, save) {
         const time=Math.max(0,Math.min(end,t));
         $('seek').value=time;
         $('time').textContent=mmss(time)+' / '+mmss(end);
-        $('subtitle').textContent=player.cuts.filter(c=>c.sec<=time).at(-1)?.caption||'';
+        const shown=player.cuts.filter(c=>c.sec<=time);
+        $('subtitle').textContent=shown[shown.length-1]?.caption||'';
         if(time>=end)stopPlayer();
     }
     function play(b) {
@@ -245,9 +259,23 @@ export function mount(session, opts, context, save) {
         playTimer=setInterval(()=>seek(Number($('seek').value)+1),1000);
     }
     function enable(v) {
-        opts.enabled=v;
-        if(v)opts.state='ticker';
-        session.reconfigure();save();fit();
+        if(opts.enabled!==v) {
+            opts.enabled=v;
+            opts.state='ticker';
+            session.reconfigure();
+        }
+        update('state');fit();save();
+    }
+    function openPanel(destination) {
+        // Opening is idempotent, even if Hot Mic is already on, minimized or paused.
+        if(document.getElementById('rm_extensions_block')?.classList.contains('openDrawer'))
+            document.querySelector('#extensions-settings-button .drawer-toggle')?.click();
+        if(!opts.enabled) enable(true);
+        if(!session.data.ready&&!session.data.loading) void session.enter();
+        if(!host.isConnected) document.body.appendChild(host);
+        changeState('panel');
+        show(destination);
+        requestAnimationFrame(fit);
     }
     function choose(m,s) {
         opts.mode=m;opts.sub=s;save();
@@ -255,10 +283,11 @@ export function mount(session, opts, context, save) {
         notify('선택 완료 · ↻ 또는 다음 답변부터 적용');
     }
     function getCollection(k) {return k==='legacy'?opts.bookmarks:session.data.state[k];}
-    function exportSaved() {
-        const json=JSON.stringify({version:3,saved:session.data.state.saved,legacy:opts.bookmarks},null,2);
+    function exportSaved(legacy=false) {
+        if(legacy&&!window.confirm('2.x의 모든 방 북마크가 파일에 포함돼요. 계속할까요?'))return;
+        const json=JSON.stringify(legacy?{version:3,legacy:opts.bookmarks}:{version:3,saved:session.data.state.saved},null,2);
         const a=document.createElement('a');
-        a.download='Hot-Mic-bookmarks.json';
+        a.download=legacy?'Hot-Mic-legacy-all.json':'Hot-Mic-bookmarks.json';
         a.href=URL.createObjectURL(new Blob([json],{type:'application/json'}));
         a.click();setTimeout(()=>URL.revokeObjectURL(a.href),10000);
     }
@@ -290,7 +319,7 @@ export function mount(session, opts, context, save) {
         if(a==='refresh' || (a==='line'&&generating)) {
             if(generating)return session.stop();
             if(state.paused)return notify('REC를 눌러 먼저 재개하세요.');
-            if(!ready)return notify('채팅방을 먼저 열어 주세요.');
+            if(!ready)return notify(session.data.loading?'기록을 읽는 중이에요. 잠시 후 다시 눌러 주세요.':'채팅방을 먼저 열어 주세요.');
             show('live');session.enqueue(true);return;
         }
         if(a==='rec') {
@@ -300,7 +329,7 @@ export function mount(session, opts, context, save) {
         if(a==='max'){opts.fullscreen=!opts.fullscreen;changeState('panel');}
         if(a==='fold')changeState('ticker');
         if(a==='close')changeState('icon');
-        if(a==='line'||a==='expand'){changeState('panel');show('live');}
+        if(a==='line'||a==='expand')return openPanel('live');
         if(a==='star')notify(session.bookmark()?'★ 이 방의 보관함에 저장했어요.':session.data.current?'이미 저장한 해설이에요.':'저장할 해설이 없어요.');
         if(a==='star'){update('state');if(page==='saved')list();}
         if(a==='jump'){const el=body.querySelectorAll('section')[Number(x)];if(el)body.scrollTop=el.offsetTop;}
@@ -325,7 +354,7 @@ export function mount(session, opts, context, save) {
             }
         }
         if(a==='copy')void copy();
-        if(a==='export')exportSaved();
+        if(a==='export'||a==='exportLegacy')exportSaved(a==='exportLegacy');
         if(a==='play')play(b);
         if(a==='seek'){stopPlayer();seek(Number(x));$('video').scrollIntoView({block:'nearest'});}
         if(a==='like'){
@@ -346,7 +375,7 @@ export function mount(session, opts, context, save) {
     root.addEventListener('change',e=>{
         const el=e.target,k=el.dataset.key;
         if(el.id==='sort')$('threads').innerHTML=threads(player,el.selectedIndex===1);
-        if(!k||!Object.hasOwn(opts,k))return;
+        if(!k||!Object.prototype.hasOwnProperty.call(opts,k))return;
         opts[k]=el.type==='checkbox'?el.checked:(el.type==='range'||k==='tokens')?Number(el.value):el.value;
         if(['memory','auto','profile','context','fallback'].includes(k))session.reconfigure();
         save();update('state');
@@ -372,35 +401,91 @@ export function mount(session, opts, context, save) {
         fit();
     });
     micro.addEventListener('lostpointercapture',()=>{drag=null;if(suppress)save();});
+    function syncQuick() {
+        const pane=document.getElementById('hotmic-settings');
+        if(!pane)return;
+        for(const field of pane.querySelectorAll('[data-hm-key]')){
+            const value=opts[field.dataset.hmKey];
+            if(field.type==='checkbox')field.checked=!!value;
+            else for(const option of field.options)option.selected=option.value===String(value);
+        }
+        const hint=pane.querySelector('.hm-hint');
+        if(hint)hint.textContent=(!opts.enabled?'꺼짐 · 열기 버튼을 누르면 켜져요.':
+            session.data.state.paused?'일시정지 · 해설을 열고 REC를 눌러 재개하세요.':
+            !session.data.ready?'채팅방을 열면 해설을 만들 수 있어요.':
+            opts.auto?'새 답변마다 선택한 모델을 호출해요. 추가 비용이 들 수 있어요.':
+            '수동 모드 · 해설에서 ↻을 누를 때만 모델을 호출해요.');
+    }
+    let observedDrawer, drawerObserver;
     function install() {
+        const stDrawer=document.getElementById('rm_extensions_block');
+        if(stDrawer && observedDrawer!==stDrawer && window.MutationObserver) {
+            observedDrawer=stDrawer;
+            drawerObserver?.disconnect();
+            drawerObserver=new window.MutationObserver(()=>update('state'));
+            drawerObserver.observe(stDrawer,{attributeFilter:['class']});
+            update('state');
+        }
         const menu=document.getElementById('extensionsMenu');
         const target=document.getElementById('extensions_settings2')||document.getElementById('extensions_settings');
         if(menu&&!document.getElementById('hotmic-wand-item')){
             const el=document.createElement('button');
             el.id='hotmic-wand-item';el.type='button';
             el.className='list-group-item flex-container flexGap5 interactable';
-            el.textContent='🎙 Hot Mic · '+(opts.enabled?'켜짐':'꺼짐');
-            el.onclick=()=>enable(!opts.enabled);
+            el.textContent='🎙 Hot Mic · 해설 열기';
+            el.onclick=()=>openPanel('live');
             menu.appendChild(el);
         }
         if(target&&!document.getElementById('hotmic-settings')){
             const el=document.createElement('div');
             el.className='extension_settings';el.id='hotmic-settings';
-            el.innerHTML='<div class="hm-controls"><label><input type="checkbox" data-hotmic-switch> 🎙 Hot Mic 3.0.0</label><button type="button" class="menu_button">스튜디오 설정</button></div>';
-            const checkbox=el.querySelector('input');
-            checkbox.checked=opts.enabled;
-            checkbox.onchange=()=>enable(checkbox.checked);
-            el.querySelector('button').onclick=()=>{enable(true);changeState('panel');show('settings');};
+            el.innerHTML=`<details class="inline-drawer">
+              <summary class="inline-drawer-header">
+                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.1</span></span>
+                <span class="inline-drawer-icon fa-solid fa-circle-chevron-down down" aria-hidden="true"></span>
+              </summary>
+              <div class="hm-quick">
+                <label><span>핫마이크 사용</span><input type="checkbox" data-hotmic-switch data-hm-key="enabled"></label>
+                <label><span>새 답변 자동 해설</span><input type="checkbox" data-hm-key="auto"></label>
+                <label><span>모델 연결</span><select data-hm-key="profile"></select></label>
+                <label><span>대화 범위</span><select data-hm-key="context">
+                  <option value="current">현재만</option><option value="recent5">최근 5턴</option>
+                  <option value="smart">스마트</option><option value="all">전체에서 선별</option>
+                </select></label>
+                <div class="hm-hint" role="status"></div>
+                <div class="hm-actions">
+                  <button type="button" data-open="live" style="white-space:nowrap;width:100%">해설 열기</button>
+                  <button type="button" data-open="settings" style="white-space:nowrap;width:100%">스튜디오 설정</button>
+                </div>
+              </div></details>`;
+            const select=el.querySelector('[data-hm-key="profile"]');
+            const refresh=()=>{
+                const list=profiles(context()).map(p=>[p.id,p.name]);
+                if(opts.profile&&!list.some(p=>p[0]===opts.profile))list.push([opts.profile,opts.profile+' (기존 선택)']);
+                select.innerHTML=[['','현재 연결'],...list].map(([id,name])=>'<option value="'+esc(id)+'">'+esc(name)+'</option>').join('');
+                syncQuick();
+            };
+            el.querySelector('details').addEventListener('toggle',refresh);
+            el.addEventListener('change',e=>{
+                const field=e.target,key=field.dataset.hmKey;
+                if(key==='enabled')return enable(field.checked);
+                if(!['profile','auto','context'].includes(key))return;
+                opts[key]=key==='auto'?field.checked:field.value;
+                session.reconfigure();
+                if(page==='settings')show(page);
+                save();
+            });
+            for(const b of el.querySelectorAll('[data-open]'))b.onclick=()=>openPanel(b.dataset.open);
             target.appendChild(el);
+            refresh();
         }
+        syncQuick();
     }
     window.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('resize',fit);
     window.visualViewport?.addEventListener('scroll',fit);
     const form=document.getElementById('send_form');
     if(form && window.ResizeObserver)new ResizeObserver(fit).observe(form);
-    sheet.onload=()=>{fit();refreshPreview();};
-    sheet.onerror=()=>{host.hidden=true;window.toastr?.error('Hot Mic 화면 파일을 불러오지 못했어요. 확장 업데이트 후 새로고침해 주세요.');};
     setInterval(()=>{if(!host.hidden)tick();},500);
     fit();update('mount');
     return {notify,update,install};

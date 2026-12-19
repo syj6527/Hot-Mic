@@ -28,7 +28,10 @@ export function snapshot(ctx) {
     }
     return rows;
 }
-export const latest = rows => rows.findLast(r => !r.user);
+export function latest(rows) {
+    for(let i=rows.length-1;i>=0;i--) if(!rows[i].user)return rows[i];
+    return undefined;
+}
 export const blank = () => ({ duration: 0, takes: [], pins: [], saved: [] });
 export function reconcile(state, rows) {
     const current = new Set(rows.map(r => r.rev));

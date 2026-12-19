@@ -1,10 +1,10 @@
-// Hot Mic 3.0.0 — read-only observer for SillyTavern
+// Hot Mic 3.0.1 — read-only observer for SillyTavern
 import { getContext, extension_settings } from '../../../extensions.js';
 import * as ST from '../../../../script.js';
 import * as user from '../../../user.js';
-import { createSession, settings } from './controller.js';
-import { createStore } from './storage.js';
-import { mount } from './ui.js';
+import { createSession, settings } from './controller.js?v=3.0.1';
+import { createStore } from './storage.js?v=3.0.1';
+import { mount } from './ui.js?v=3.0.1';
 
 function init() {
     if(document.getElementById('hotmic-recorder')) return;
@@ -25,7 +25,9 @@ function init() {
     ui=mount(session,opts,getContext,save);
     const on=(type,fn)=>{if(events[type]) bus.on(events[type],fn);};
     on('CHAT_CHANGED',()=>{void session.enter();});
-    on('MESSAGE_RECEIVED',()=>session.enqueue());
+    on('MESSAGE_RECEIVED',(_id,type)=>{
+        if(type!=='first_message')session.enqueue();
+    });
     for(const event of ['MESSAGE_SWIPED','MESSAGE_EDITED','MESSAGE_UPDATED','MESSAGE_DELETED','MESSAGE_SWIPE_DELETED']){
         on(event,()=>{
             session.invalidate();
@@ -39,7 +41,7 @@ function init() {
     setInterval(()=>{if(opts.enabled && !session.data.state.paused)session.checkpoint();},30000);
     ui.install();
     void session.enter();
-    console.info('[Hot Mic] 3.0.0 · 21 modes / 176 styles');
+    console.info('[Hot Mic] 3.0.1 · 21 modes / 176 styles');
 }
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',init,{once:true});
 else init();

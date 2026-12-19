@@ -1,11 +1,11 @@
-import { blank, latest, roomId, snapshot, collect, reconcile } from './context.js';
+import { blank, latest, roomId, snapshot, collect, reconcile } from './context.js?v=3.0.1';
 import { byMode, pickStyle } from './catalog.js';
-import { request, parseTake, promptFor } from './engine.js';
+import { request, parseTake, promptFor } from './engine.js?v=3.0.1';
 import { pickPreviewEmojis } from './effects.js';
-import { stamp } from './view.js';
+import { stamp } from './view.js?v=3.0.1';
 
 export function settings(target) {
-    const s=target['hot-mic'] ||= {};
+    const s=target['hot-mic'] || (target['hot-mic']={});
     const defaults={
         enabled:true, state:'ticker', fullscreen:false, mode:'variety', sub:'random',
         context:'smart', profile:'', language:'ko', tone:'auto', length:'normal',
@@ -32,7 +32,7 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
         return store.write(key, state);
     }
     function clock() {
-        if(ready && opts.enabled && !state.paused) began??=now();
+        if(ready && opts.enabled && !state.paused) began=began ?? now();
         else if(began!==null) { state.duration=elapsed(); began=null; }
     }
     function cancel() {
@@ -124,7 +124,7 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
         const config={...opts};
         resetRows();
         const target=latest(rows);
-        if(!target || (!manual && rows.at(-1)?.user)) {
+        if(!target || (!manual && rows[rows.length-1]?.user)) {
             if(manual) {error='해설할 캐릭터 답변이 없어요.'; changed('error');}
             return;
         }
@@ -185,6 +185,6 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
     return {
         enter, enqueue, run, stop, checkpoint, pause, reconfigure, invalidate, clear, togglePin, bookmark,
         stamp:()=>stamp(elapsed()/1000),
-        get data(){return {ready, state, rows, current, error, generating:!!active};},
+        get data(){return {ready, loading:!!key&&!ready, state, rows, current, error, generating:!!active};},
     };
 }

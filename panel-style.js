@@ -1,11 +1,12 @@
-
+// Installed synchronously inside the recorder shadow root. No second stylesheet request.
+export const panelStyle = String.raw`
 *{box-sizing:border-box}
 button,select{font:inherit;color:inherit;cursor:pointer;background:none;border:0;padding:0;touch-action:manipulation}
 button{display:inline-flex;align-items:center;justify-content:center;gap:5px}
 button:active{transform:scale(.97)}
 svg:not(.art){width:19px;height:19px;vertical-align:middle;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 b,strong{font-weight:700}
-#shell{--bg:#fff;--ink:#282426;--sub:#736f70;--accent:#b23840;--box:#f8f6f5;--line:#eae6e4;--link:#1466a1;color:var(--ink);width:min(100%,510px);margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;justify-content:end;padding:10px 7px max(8px,env(safe-area-inset-bottom))}
+#shell{--bg:#fff;--ink:#282426;--sub:#736f70;--accent:#b23840;--box:#f8f6f5;--line:#eae6e4;--link:#1466a1;color:var(--ink);width:min(100%,510px);margin:auto;height:100vh;height:100dvh;display:flex;flex-direction:column;justify-content:flex-end;padding:10px 7px max(8px,env(safe-area-inset-bottom))}
 
 main{background:var(--bg);border:1px solid #a66a6828;box-shadow:0 8px 40px #3b161326,0 1px 7px #5a242414;border-radius:20px;min-height:0;display:flex;flex-direction:column;overflow:hidden;flex:1}
 header{padding:10px 16px 0}
@@ -119,8 +120,8 @@ header{padding:0 18px 6px}
 .handle{display:flex;width:100%;height:19px}
 .handle:after{content:"";width:39px;height:3.5px;border-radius:5px;background:var(--sub);opacity:.35}
 
-.logo{letter-spacing:1.85px;font:850 17px/1 system-ui;letter-spacing:1.8px}
-#rec{letter-spacing:1.45px;font:700 12px system-ui;letter-spacing:1.2px;gap:6px;min-height:36px}
+.logo{letter-spacing:1.85px;font:850 17px/1 system-ui,sans-serif;letter-spacing:1.8px}
+#rec{letter-spacing:1.45px;font:700 12px system-ui,sans-serif;letter-spacing:1.2px;gap:6px;min-height:36px}
 .dot{background:#ed4657;width:8px;height:8px;box-shadow:0 0 9px #f72a5066}
 
 .tools{margin-left:auto;display:flex;gap:6px}
@@ -193,7 +194,7 @@ article section{min-height:100%}
 .wide .foot{display:none}
 .mini main{display:none}
 .sample{color:#e7d7dc}
-.micro{display:none;border-radius:50%;width:51px;height:51px;background:var(--bg);color:var(--accent);box-shadow:0 4px 22px #0003;align-self:end}
+.micro{display:none;border-radius:50%;width:51px;height:51px;background:var(--bg);color:var(--accent);box-shadow:0 4px 22px #0003;align-self:flex-end;}
 .iconic .ticker{display:none}
 .iconic .micro{display:flex}
 
@@ -215,7 +216,7 @@ article section{min-height:100%}
 .cinema p,.cinema h2,.cinema .slug{margin-left:16px;margin-right:16px}
 .shot{position:relative;aspect-ratio:2.15;overflow:hidden;margin:0 0 16px;isolation:isolate}
 .shot .art{z-index:0}
-.shot:after{content:'N I G H T F A L L';position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#130d1ee6);font:italic 20px Georgia;text-align:center;padding:52px 0 17px;color:#ffecca;letter-spacing:2px}
+.shot:after{content:'HOT MIC   /   CINEMA';position:absolute;inset:auto 0 0;background:linear-gradient(transparent,#130d1ee6);font:italic 20px Georgia;text-align:center;padding:52px 0 17px;color:#ffecca;letter-spacing:2px}
 .cinema .slug{color:#ffc983}
 
 .letter{background:repeating-linear-gradient(transparent 0 30px,#a897780f 30px 31px),#f9f2df;color:#48362b;border-radius:3px;border-left:5px double #d0af8c}
@@ -331,7 +332,7 @@ header{padding-top:4px}
 }
 
 :host {
-  font: 15px/1.72 system-ui,"Noto Sans KR",sans-serif;
+  font: 15px/1.72 system-ui,"Noto Sans KR","Noto Sans CJK KR",sans-serif;
   letter-spacing: -.25px;
   text-align: left;
   word-break: keep-all;
@@ -354,7 +355,10 @@ header{padding-top:4px}
 #shell.mini{height:auto}
 #shell.wide main{border-radius:18px}
 main,.ticker,.micro{pointer-events:auto;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
-main,.ticker{background:var(--bg);background:color-mix(in srgb,var(--bg) var(--alpha,96%),transparent)}
+main,.ticker{background:var(--bg)}
+@supports (background-color:color-mix(in srgb, red 95%, transparent)){
+  main,.ticker{background:color-mix(in srgb,var(--bg) var(--alpha,96%),transparent)}
+}
 header,#dock,#nav{flex-shrink:0}
 #body,#drawer{overscroll-behavior:contain;scrollbar-width:thin}
 #body{user-select:text;-webkit-user-select:text}
@@ -425,3 +429,60 @@ nav:empty{display:none}
 .refs{color:var(--accent)}
 #video:before{content:"";position:absolute;left:0;right:0;top:20%;height:48%;opacity:.22;background:repeating-linear-gradient(90deg,#ffe8e8 0 3px,transparent 3px 7px);clip-path:polygon(0 48%,11% 41%,21% 10%,30% 45%,42% 33%,56% 0,65% 45%,76% 11%,86% 38%,100% 48%,100% 50%,85% 62%,75% 91%,64% 54%,56% 100%,42% 69%,30% 55%,21% 90%,11% 60%,0 51%)}
 #body .statusbar .btn{flex:none}
+
+
+/* Flex gap isn't supported by some older mobile engines. */
+@supports not (aspect-ratio:1 / 1){
+  #rec,.ticker #line{margin-left:10px}
+  #rec .dot,.ticker .live .dot{margin-right:6px}
+  #clock{margin-left:12px}
+  #trace i+i{margin-left:1.8px}
+}
+#shell #header,#shell .transport{min-width:0}
+#trace{min-width:0}
+#shell .ticker #line{text-align:left}
+#shell .ticker #line span{max-width:none}
+#shell main,#shell .ticker{color:var(--ink)}
+#shell .tools{flex-shrink:0}
+#shell .tools button{padding:0}
+#shell header .logo{font-size:16px}
+#shell #rec{white-space:nowrap}
+#shell .grid button{line-height:1.45}
+#shell .grid button small{margin:1px 0}
+@media(max-width:345px){
+ #shell header{padding:0 9px 5px}
+ #shell .tools .square{width:28px}
+ #shell header .logo{font-size:14px}
+ #shell #rec{font-size:10px}
+ #shell #choices button svg{width:13px}
+}
+/* Retain the recorder geometry even if the host has an older extension stylesheet. */
+:host {position:fixed;inset:0;display:block;pointer-events:none;isolation:isolate;z-index:10050}
+:host([hidden]){display:none!important}
+#shell{box-sizing:border-box;max-width:100%;min-width:0}
+#shell.wide{max-height:calc(var(--available,100vh) - var(--gap,64px) - 4px)}
+#shell main{min-width:0}
+#shell .ticker {min-height:44px;max-width:100%;flex-shrink:0}
+#shell .ticker .live{min-height:38px}
+#shell .ticker .square{height:42px}
+#shell input[type=checkbox]{height:20px;width:20px;flex:none}
+#drawer .setting{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);line-height:1.5;}
+#drawer .setting select,#drawer .setting input[type=range]{width:100%;min-width:0;max-width:100%;height:38px;margin:0}
+#drawer .setting input[type=checkbox]{justify-self:end}
+#drawer small{display:block;margin:5px 0 8px;line-height:1.5}
+#drawer .setting:has(input[type=checkbox]){grid-template-columns:minmax(0,1fr) auto}
+#drawer .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#drawer .grid button{min-width:0}
+#body>.box{margin:14px 16px}
+#nav{overflow-x:auto;scrollbar-width:none}
+#nav button{flex:none}
+@media(max-height:430px){
+ #shell:not(.mini){height:100%;padding-block:2px}
+ #shell header{padding-top:0}
+ #shell #choices{margin:0}
+ #shell #trace{height:15px}
+ #shell #rec,#shell .tools .tool{min-height:26px;height:26px}
+ #shell #dock{padding-block:1px}
+ #shell #nav button{height:28px}
+}
+`;

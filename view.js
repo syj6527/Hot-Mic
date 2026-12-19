@@ -60,7 +60,7 @@ ${replies.length?'<details class="answer"><summary>답글 '+replies.length+'개<
 </div></div>`).join('');
 }
 function youtube(t) {
-    const v=t.video, len=(v.cuts.at(-1)?.sec||0)+5;
+    const v=t.video, len=(v.cuts[v.cuts.length-1]?.sec||0)+5;
     const player=v.cuts.length?`<div id="video"><div class="tag"><em>PLAY</em> HOT MIC　/　가상 자막</div>
 <div id="subtitle">${esc(v.cuts[0].caption)}</div>
 <div id="bar"><button data-act="play" aria-label="자막 재생 또는 정지">${ic('play',true)}</button>

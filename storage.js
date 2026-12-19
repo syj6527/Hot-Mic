@@ -1,4 +1,4 @@
-import { blank } from './context.js';
+import { blank } from './context.js?v=3.0.1';
 
 function open() {
     return new Promise((resolve,reject)=>{
@@ -8,7 +8,16 @@ function open() {
         task.onsuccess=()=>resolve(task.result);
     });
 }
-export function createStore(warn) {
+// An unresponsive IndexedDB must not strand the recorder in its loading state.
+// After a timeout use only RAM, so a late read cannot replace saved records.
+function bounded(task, ms) {
+    let timer;
+    const limit=new Promise((_,reject)=>{
+        timer=setTimeout(()=>reject(new Error('Storage timed out')),ms);
+    });
+    return Promise.race([task,limit]).finally(()=>clearTimeout(timer));
+}
+export function createStore(warn, timeout=4000) {
     const fallback=new Map();
     let db, offline=false;
     async function access(id, value) {
@@ -16,18 +25,20 @@ export function createStore(warn) {
         if(value) fallback.set(id,value);
         if(!offline) {
             try {
-                const conn=await (db ||= open());
-                const data=await new Promise((resolve,reject)=>{
+                const conn=await (db || (db=bounded(open(),timeout)));
+                if(offline)return fallback.get(id) || blank();
+                const transaction=new Promise((resolve,reject)=>{
                     const tx=conn.transaction('rooms',value?'readwrite':'readonly');
                     const table=tx.objectStore('rooms');
                     const r=value?table.put(value,id):table.get(id);
                     tx.oncomplete=()=>resolve(r.result);
                     tx.onabort=tx.onerror=()=>reject(tx.error);
                 });
-                if(!value) return data || blank();
+                if(!value) return (await bounded(transaction,timeout)) || blank();
+                await transaction;
                 if(fallback.get(id)===value) fallback.delete(id);
                 return;
-            } catch { offline=true; warn(); }
+            } catch { if(!offline){offline=true; warn();} }
         }
         return fallback.get(id) || blank();
     }
