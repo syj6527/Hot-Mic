@@ -1,8 +1,8 @@
-import { blank, latest, roomId, snapshot, collect, reconcile } from './context.js?v=3.0.2';
+import { blank, latest, roomId, snapshot, collect, reconcile } from './context.js?v=3.0.3';
 import { byMode, pickStyle } from './catalog.js';
-import { request, parseTake, promptFor } from './engine.js?v=3.0.2';
+import { request, parseTake, promptFor } from './engine.js?v=3.0.3';
 import { pickPreviewEmojis } from './effects.js';
-import { stamp } from './view.js?v=3.0.2';
+import { stamp } from './view.js?v=3.0.3';
 
 export function settings(target) {
     const s=target['hot-mic'] || (target['hot-mic']={});
@@ -21,7 +21,7 @@ export function settings(target) {
 }
 
 export function createSession({context, user, busy, opts, store, changed, now=Date.now}) {
-    let key, epoch=0, ready=false, active=null, waiting=null, job=null;
+    let key, epoch=0, ready=false, active=null, activeStyle=null, waiting=null, job=null;
     let state=blank(), rows=[], current=null, error='', began=null, queueCount=0;
     const id=()=>roomId(context(),user());
     function elapsed() { return state.duration + (began===null?0:Math.max(0,now()-began)); }
@@ -42,6 +42,7 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
         job=null;
         active?.abort();
         active=null;
+        activeStyle=null;
     }
     function resetRows() {
         rows=snapshot(context());
@@ -67,6 +68,7 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
         if(ticket!==epoch || key!==id()) return;
         state=loaded;
         ready=true;
+        if(state.paused) job=null;
         resetRows();
         clock();
         changed('loaded');
@@ -110,6 +112,8 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
         job={manual:manual||job?.manual||false};
         queueCount=0;
         schedule();
+        // Present a cancellable screen immediately, including the debounce / RP wait.
+        if(manual && !active) changed('queued');
     }
     async function run() {
         clearTimeout(waiting);
@@ -117,6 +121,7 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
         if(busy()) {
             if(++queueCount<300) schedule();
             else { job=null; error='RP 응답을 기다리는 중 중단했어요. 다시 생성해 주세요.'; changed('error'); }
+            if(queueCount===1 && job?.manual) changed('waiting');
             return;
         }
         const {manual}=job;
@@ -133,13 +138,14 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
         const ac=new AbortController();
         active=ac;
         error='';
-        changed('start');
         const valid=()=>active===ac && !ac.signal.aborted && epoch===token && key===id()
             && latest(snapshot(context()))?.rev===target.rev;
         try {
             const scene=collect(context(),rows,config,state);
             const history=config.memory?state.takes:[];
             const style=pickStyle(config,history);
+            activeStyle=style;
+            changed('start');
             const prompt=promptFor(scene,config,style,history);
             const raw=await request(context(),config,prompt,ac.signal);
             if(!valid()) return;
@@ -158,6 +164,7 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
         } finally {
             if(active===ac) {
                 active=null;
+                activeStyle=null;
                 changed('finish');
                 if(job) schedule();
             }
@@ -185,6 +192,10 @@ export function createSession({context, user, busy, opts, store, changed, now=Da
     return {
         enter, enqueue, run, stop, checkpoint, pause, reconfigure, invalidate, clear, togglePin, bookmark,
         stamp:()=>stamp(elapsed()/1000),
-        get data(){return {ready, loading:!!key&&!ready, state, rows, current, error, generating:!!active};},
+        get data(){
+            const pending=ready && !!job?.manual && !active;
+            return {ready, loading:!!key&&!ready, state, rows, current, error,
+                generating:!!active || pending, waitingForRP:pending && queueCount>0, activeStyle};
+        },
     };
 }

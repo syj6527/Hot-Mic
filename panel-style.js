@@ -476,6 +476,28 @@ nav:empty{display:none}
 #body>.box{margin:14px 16px}
 #nav{overflow-x:auto;scrollbar-width:none}
 #nav button{flex:none}
+/* A single recording view under the live transport, in either panel size. */
+#loading{flex:1 1 auto;min-height:0;display:flex;overflow:auto;overscroll-behavior:contain;padding:14px 16px 28px;text-align:center;border-top:1px solid var(--line)}
+.loadingContent{margin:auto;min-width:0;width:100%;display:flex;flex-direction:column;align-items:center}
+#loading .reels{display:block;width:134px;height:auto;color:var(--accent);margin-bottom:21px;stroke-width:1.4}
+#loading .spool{transform-box:fill-box;transform-origin:center;animation:spinTape 3.6s linear infinite}
+#loading g:last-child>.spool{animation-duration:2.6s}
+@keyframes spinTape{to{transform:rotate(360deg)}}
+#loadingTitle{font-size:18px;line-height:1.45;font-weight:720;letter-spacing:-.55px}
+#loadingStyle{margin-top:5px;font-size:13px;line-height:1.6;color:var(--sub)}
+#loading button{min-height:44px;padding:0 21px;margin-top:25px;border:1px solid var(--line);border-radius:24px;background:var(--box);font-size:13px;font-weight:650}
+#loading button svg{width:16px;height:16px;color:var(--accent);margin-right:3px}
+#shell [data-act=clock]{min-height:30px}
+.toast{width:max-content;line-height:1.5}
+@media(max-height:600px){
+ #loading{padding:8px 10px}
+ #loading .reels{width:94px;margin-bottom:10px}
+ #loading button{margin-top:13px}
+ #loadingTitle{font-size:16px}
+}
+@media(max-height:350px){
+ #loading .reels{display:none}
+}
 @media(max-height:430px){
  #shell:not(.mini){height:100%;padding-block:2px}
  #shell header{padding-top:0}

@@ -17,6 +17,17 @@ export const themeNames=['light','dark','butter','parchment','wine','forest','bl
 export const esc=v=>String(v??'').replace(/[&<>"']/g,x=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[x]));
 export const button=(act,label,args='',cls='btn')=>`<button class="${cls}" data-act="${act}" data-arg="${esc(args)}">${label}</button>`;
 const tool=(act,title,icon=act)=>`<button class="square tool" data-act="${act}" aria-label="${title}" title="${title}">${ic(icon)}</button>`;
+const spool=`<g class="spool">
+<circle r="29" fill="var(--box)" stroke="var(--line)" stroke-width="1.5"/>
+<circle r="24" stroke="currentColor" stroke-width="1" opacity=".42"/>
+<circle r="16" stroke="currentColor" stroke-width="10" stroke-dasharray="14 11.133" stroke-linecap="round" opacity=".82"/>
+<circle r="5" fill="var(--bg)" stroke="currentColor" stroke-width="2"/>
+<circle r="1.6" fill="currentColor"/></g>`;
+const reels=`<svg class="reels" viewBox="0 0 156 90" aria-hidden="true">
+<path d="M11 44 29 76Q31 80 36 80H120Q125 80 127 76L145 44" stroke-width="1.5"/>
+<rect x="62" y="71" width="32" height="8" rx="3" fill="var(--box)" stroke-width="1.5"/>
+<circle cx="35" cy="74" r="3.5"/><circle cx="121" cy="74" r="3.5"/>
+<g transform="translate(39 35)">${spool}</g><g transform="translate(117 35)">${spool}</g></svg>`;
 export const shellHTML=`
 <div id="shell" class="mini">
 <main>
@@ -27,12 +38,18 @@ export const shellHTML=`
 <div class="tools">${tool('max','전체 펼치기')}${tool('fold','자막바로','down')}${tool('close','최소화')}</div></div>
 <div class="flex transport"><div id="trace">${Array.from({length:54},(_,i)=>
     '<i style="height:'+(15+Math.abs(Math.sin(i*.76)*Math.cos(.19*i))*85)+'%;--speed:'+(.46+(i%9)*.13)+'s;animation-delay:-'+i*.17+'s"></i>').join('')}</div>
-<time id="clock">00:00:00</time></div>
+<button data-act="clock" title="이 채팅방의 누적 REC 시간" aria-label="이 방의 누적 REC 시간 안내"><time id="clock">00:00:00</time></button></div>
 <div id="choices">
 <button data-act="modes" title="모드 선택"><span id="mode"></span>${ic('down')}</button>
 <button data-act="styles" title="세부 스타일"><span id="sub"></span>${ic('down')}</button>
 ${tool('dice','무작위 스타일 선택')}${tool('refresh','한 번 생성 또는 중단')}${tool('star','보관함에 저장')}
 </div></header>
+<div id="loading" hidden>
+<div class="loadingContent">
+${reels}
+<div role="status" aria-atomic="true"><b id="loadingTitle"></b><div id="loadingStyle"></div></div>
+<button type="button" data-act="stop">${ic('stop',true)}생성 중단</button>
+</div></div>
 <nav id="nav"></nav><article id="body"></article><div id="drawer" hidden></div>
 <div id="dock">${[['live','wave','해설'],['modes','grid','모드'],['memory','memory','기억'],['saved','book','보관함'],['settings','setup','설정']]
     .map(([a,i,t])=>button(a,ic(i)+t,'','')).join('')}</div>

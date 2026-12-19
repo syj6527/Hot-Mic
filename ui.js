@@ -1,8 +1,8 @@
 import { allStyles, modes, byMode } from './catalog.js';
-import { profiles } from './engine.js?v=3.0.2';
-import { panelStyle } from './panel-style.js?v=3.0.2';
-import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.2';
-import { trimText } from './context.js?v=3.0.2';
+import { profiles } from './engine.js?v=3.0.3';
+import { panelStyle } from './panel-style.js?v=3.0.3';
+import { esc, shellHTML, sections, threads, themes, themeNames, ic, mmss, plain, button } from './view.js?v=3.0.3';
+import { trimText } from './context.js?v=3.0.3';
 
 export function mount(session, opts, context, save) {
     const host=document.createElement('div');
@@ -21,7 +21,7 @@ export function mount(session, opts, context, save) {
     document.body.appendChild(host);
     const $=id=>root.getElementById(id);
     const shell=$('shell'), drawer=$('drawer'), body=$('body'), nav=$('nav');
-    let page='live', notice, playTimer, archiveTake, player, marquee, drag, suppress=false;
+    let page='live', notice, playTimer, archiveTake, player, marquee, drag, interrupted, suppress=false;
     const all=(selector)=>[...root.querySelectorAll(selector)];
     const notify=message=>{
         const el=root.querySelector('.toast');
@@ -127,11 +127,33 @@ export function mount(session, opts, context, save) {
         stopPlayer();
         page=p;
         const live=p==='live';
-        body.hidden=nav.hidden=!live;
+        const {generating,waitingForRP,current,activeStyle}=session.data;
+        const loading=live && generating;
+        if(loading && !$('body').hidden && current) interrupted={take:current,top:body.scrollTop};
+        $('loading').hidden=!loading;
+        $('choices').hidden=$('dock').hidden=loading;
+        body.hidden=nav.hidden=!live || loading;
         drawer.hidden=live;
-        root.querySelector('[data-act=star]').disabled=!live;
+        root.querySelector('[data-act=star]').disabled=!live || loading;
         for(const b of all('#dock button'))b.classList.toggle('active',b.dataset.act===(p==='styles'?'modes':p==='read'?'saved':p));
-        if(live){drawer.textContent='';renderLive();return;}
+        if(live) drawer.textContent='';
+        if(loading){
+            player=null;
+            body.textContent=nav.textContent='';
+            const title=waitingForRP?'캐릭터 답변을 기다리는 중':current?'해설을 다시 만드는 중':'해설을 만드는 중';
+            const detail=activeStyle ? byMode(activeStyle.mode).name+' · '+activeStyle.name :
+                [$('mode').textContent,$('sub').textContent].filter((s,i,a)=>a.indexOf(s)===i).join(' · ');
+            if($('loadingTitle').textContent!==title) $('loadingTitle').textContent=title;
+            if($('loadingStyle').textContent!==detail) $('loadingStyle').textContent=detail;
+            return;
+        }
+        if(live) {
+            renderLive();
+            if(interrupted && interrupted.take===current && !session.data.error) body.scrollTop=interrupted.top;
+            interrupted=null;
+            return;
+        }
+        interrupted=null;
         body.textContent='';
         const title={settings:'스튜디오 설정',modes:'방송 모드',styles:byMode(opts.mode).name+' · 세부 스타일',
             saved:'보관함',memory:'관찰 기록',read:'다시보기'}[p];
@@ -148,14 +170,14 @@ export function mount(session, opts, context, save) {
         }
     }
     function renderLive() {
-        const {state,current:t,error,generating,ready}=session.data;
+        const {state,current:t,error,ready}=session.data;
         const blocks=t?sections(t):[];
         nav.hidden=!blocks.length;
         nav.innerHTML=blocks.map((s,i)=>button('jump',s.label,i,i===0?'active':'')).join('');
-        const notice=error || (generating?'해설 생성 중…':state.paused?'일시정지 · REC를 눌러 재개':!ready?session.data.loading?'이 방의 기록을 읽고 있어요…':'채팅을 열어 주세요.':'');
+        const notice=error || (state.paused?'일시정지 · REC를 눌러 재개':!ready?session.data.loading?'이 방의 기록을 읽고 있어요…':'채팅을 열어 주세요.':'');
         const heading=t?[byMode(t.mode).name,t.sub,t.mood,t.clock].filter(Boolean).map(esc).join(' · '):'';
-        const action=button('refresh',generating?'중단':'↻ 생성');
-        body.innerHTML=(notice?'<div class="box">'+esc(notice)+' '+(generating?action:'')+'</div>':'')+
+        const action=button('refresh','↻ 생성');
+        body.innerHTML=(notice?'<div class="box">'+esc(notice)+'</div>':'')+
             (t?'<div class="statusbar"><span>'+heading+'</span>'+button('copy','복사')+'</div>':
                 '<div class="box"><b>HOT MIC</b><p>모드와 스타일을 고르고 ↻을 누르세요. 생성할 때 선택한 연결을 사용합니다.</p>'+action+'</div>')+
             blocks.map(s=>s.html).join('')+
@@ -224,7 +246,7 @@ export function mount(session, opts, context, save) {
         const range=(key,title,min,max)=>'<label class="setting"><span>'+title+' <output>'+esc(opts[key])+'</output></span><input type="range" min="'+min+'" max="'+max+'" value="'+esc(opts[key])+'" data-key="'+key+'"></label>';
         const pp=profiles(context()).map(p=>[p.id,p.name]);
         if(opts.profile && !pp.some(p=>p[0]===opts.profile))pp.push([opts.profile,opts.profile+' (기존 선택)']);
-        return '<div class="kicker">HOT MIC　/　3.0.2</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
+        return '<div class="kicker">HOT MIC　/　3.0.3</div><div class="grid">'+themes.map(([title,bg,ink,sub,accent],i)=>
             '<button data-act="theme" data-arg="'+themeNames[i]+'" style="background:'+bg+';color:'+ink+'" class="'+(opts.theme===themeNames[i]?'sel':'')+'"><span style="color:'+accent+'">●　'+title+'</span><small style="color:'+sub+'">HOT MIC　/　0'+(i+1)+'</small></button>').join('')+'</div>'+
             range('opacity','불투명도',30,100)+toggle('auto','새 답변 자동 해설')+
             select('profile','연결 프로필',[['','현재 연결'],...pp])+
@@ -323,11 +345,14 @@ export function mount(session, opts, context, save) {
             const style=other[Math.floor(Math.random()*other.length)];
             return choose(style.mode,style.id);
         }
+        if(a==='clock')return notify('이 방의 누적 REC 시간이에요. 접어도 계속 흐르고 REC를 누르면 멈춰요.');
+        if(a==='stop')return session.stop();
         if(a==='refresh' || (a==='line'&&generating)) {
             if(generating)return session.stop();
             if(state.paused)return notify('REC를 눌러 먼저 재개하세요.');
             if(!ready)return notify(session.data.loading?'기록을 읽는 중이에요. 잠시 후 다시 눌러 주세요.':'채팅방을 먼저 열어 주세요.');
-            show('live');session.enqueue(true);return;
+            if(page!=='live') show('live');
+            session.enqueue(true);return;
         }
         if(a==='rec') {
             if(!ready)return notify('채팅방을 먼저 열어 주세요.');
@@ -433,7 +458,7 @@ export function mount(session, opts, context, save) {
         const info=!opts.enabled?'위에서 핫마이크 사용을 켜 주세요.':
             !ready?(loading?'기록을 읽고 있어요…':'채팅방을 먼저 열어 주세요.'):
             state.paused?'일시정지 중이에요.':generating?'해설 생성 중…':error;
-        const text=[info,opts.enabled && current?plain(current):''].filter(Boolean).join('\n\n')
+        const text=[info,opts.enabled && !generating && current?plain(current):''].filter(Boolean).join('\n\n')
             ||'해설 생성 버튼을 누르면 선택한 모델을 한 번 호출해요.';
         if(out.textContent!==text) {out.textContent=text;out.scrollTop=0;}
     }
@@ -462,7 +487,7 @@ export function mount(session, opts, context, save) {
             el.className='extension_settings';el.id='hotmic-settings';
             el.innerHTML=`<details class="inline-drawer">
               <summary class="inline-drawer-header">
-                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.2</span></span>
+                <span class="hm-title"><b>🎙 Hot Mic</b><span class="hm-version">3.0.3</span></span>
                 <span class="inline-drawer-icon fa-solid fa-circle-chevron-down down" aria-hidden="true"></span>
               </summary>
               <div class="hm-quick">
